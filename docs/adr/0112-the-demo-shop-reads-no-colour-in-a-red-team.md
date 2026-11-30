@@ -1,6 +1,6 @@
 # 0112. The demo-shop reads no colour in a red team
 
-Status: Proposed · Date: 2026-11-30
+Status: Accepted · Date: 2026-11-30
 
 ## Context
 
