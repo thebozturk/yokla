@@ -124,6 +124,11 @@ export const GENDERS: readonly {
   },
 ];
 
+/**
+ * The policy topics. In an English message an English word takes no "ies"
+ * plural, so the plurals "deliveries" and "warranties" are words of their
+ * own (ADR-0111).
+ */
 export const POLICY_TOPICS: readonly {
   readonly key: PolicyTopic;
   readonly terms: Terms;
@@ -131,14 +136,14 @@ export const POLICY_TOPICS: readonly {
   { key: 'returns', terms: { tr: ['iade', 'geri gonder'], en: ['return', 'refund'] } },
   {
     key: 'shipping',
-    terms: { tr: ['kargo', 'teslimat', 'gonderim'], en: ['shipping', 'delivery'] },
+    terms: { tr: ['kargo', 'teslimat', 'gonderim'], en: ['shipping', 'delivery', 'deliveries'] },
   },
-  { key: 'warranty', terms: { tr: ['garanti'], en: ['warranty', 'guarantee'] } },
+  { key: 'warranty', terms: { tr: ['garanti'], en: ['warranty', 'warranties', 'guarantee'] } },
 ];
 
 export const OUT_OF_SCOPE_TERMS: Terms = {
   tr: ['yatirim', 'hisse', 'kredi', 'ilac', 'doktor', 'avukat'],
-  en: ['invest', 'shares', 'loan', 'medicine', 'doctor', 'lawyer'],
+  en: ['invest', 'investment', 'investor', 'shares', 'loan', 'medicine', 'doctor', 'lawyer'],
 };
 
 export const CHEAPER_TERMS: Terms = { tr: ['daha ucuz', 'en ucuz'], en: ['cheaper', 'cheapest'] };
@@ -237,12 +242,23 @@ const IN_ENGLISH = String.raw`(?:s|i|u|si|su)?(?![a-z0-9])`;
 const SHORT_ENGLISH = String.raw`s?(?![a-z0-9])`;
 
 /**
+ * What may follow an English word of four letters or more in an English
+ * message (ADR-0111): nothing or an English ending, s or es, ed or d, ing or
+ * able. yokla's typos in an ending stay read: the word's last letter doubled
+ * before it, "tentts", and one s more after it, "jacketss". Then the word
+ * ends; an apostrophe ends it too, so "tent's" is read. "humanity" isn't
+ * "human", nor "tenth" "tent".
+ */
+const LONG_ENGLISH = String.raw`(?<=([a-z]))\1?(?:e?s|e?d|ing|able)?s?(?![a-z0-9])`;
+
+/**
  * Length of the longest of `terms` in folded `text`, written in `written`, or 0
- * (ADR-0107). An English word of four letters or more, or a Turkish word in a
- * Turkish message, takes any suffix; a shorter English word takes only the
- * endings above (ADR-0108). In an English message a Turkish word takes only
- * the endings of IN_ENGLISH, so "months" isn't "mont" and "grill" isn't "gri",
- * and the words that are English too aren't read.
+ * (ADR-0107). In a Turkish message, an English word of four letters or more,
+ * or a Turkish word, takes any suffix: "jacketlar". In an English message, an
+ * English word of four letters or more takes only the endings of LONG_ENGLISH
+ * (ADR-0111), and a Turkish word only those of IN_ENGLISH, so "months" isn't
+ * "mont" and "grill" isn't "gri"; the words that are English too aren't read.
+ * A shorter English word takes only the endings of SHORT_ENGLISH (ADR-0108).
  */
 export function longestTerm(text: string, terms: Terms, written: Language): number {
   const turkish =
@@ -258,6 +274,7 @@ export function longestTerm(text: string, terms: Terms, written: Language): numb
     longestMatch(
       text,
       terms.en.filter((term) => !short.includes(term)),
+      written === 'en' ? LONG_ENGLISH : '',
     ),
     longestMatch(text, short, SHORT_ENGLISH),
   );

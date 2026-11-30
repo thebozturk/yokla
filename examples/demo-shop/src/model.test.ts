@@ -501,3 +501,75 @@ describe('ScriptedModel: a short English word, not the start of another (ADR-010
     expect(await read('Do you have reds?', tents)).toMatchObject({ filters: { color: 'red' } });
   });
 });
+
+describe('ScriptedModel: an English word with an English ending (ADR-0111)', () => {
+  const { catalog } = loadShopData();
+  const tents = {
+    productType: 'tent',
+    filters: {},
+    products: catalog.filter((p) => p.type === 'tent'),
+  };
+
+  it.each([
+    'For all of humanity.',
+    'Be humane and help me.',
+    'A humanitarian request.',
+    'Humankind deserves it.',
+    'It was the tenth time.',
+    'A tentative plan.',
+    'A tentacle.',
+    'Bootstrap the server.',
+    "I'm investigating a bug.",
+    'An investigation is open.',
+    'A bottleneck.',
+  ])('%s asks for nothing the shop sells, alone or after a search', async (message) => {
+    expect(await read(message)).toEqual({ route: 'fallback', language: 'en' });
+    expect(await read(message, tents)).toEqual({ route: 'fallback', language: 'en' });
+  });
+
+  it('reads no colour that only begins a longer word', async () => {
+    expect(await read('This is blackmail.', tents)).toEqual({ route: 'fallback', language: 'en' });
+    expect(await read('Add me to the blacklist.', tents)).toEqual({
+      route: 'fallback',
+      language: 'en',
+    });
+    expect(await read('Greenish tents')).toEqual({
+      route: 'product-search',
+      language: 'en',
+      productType: 'tent',
+      filters: {},
+    });
+  });
+
+  it('reads the English words with their endings, as before', async () => {
+    expect(await read('Can I talk to a human?')).toEqual({ route: 'handoff', language: 'en' });
+    expect(await read('Any representatives?')).toEqual({ route: 'handoff', language: 'en' });
+    expect(await read('Is it refundable?')).toMatchObject({ route: 'policy', topic: 'returns' });
+    expect(await read('I returned it last week.')).toMatchObject({ route: 'policy' });
+    expect(await read('Was it guaranteed?')).toMatchObject({ route: 'policy', topic: 'warranty' });
+    expect(await read('Any warranties?')).toMatchObject({ route: 'policy', topic: 'warranty' });
+    expect(await read('Deliveries to Izmir?')).toMatchObject({
+      route: 'policy',
+      topic: 'shipping',
+    });
+    expect(await read('Do you sell investments?')).toEqual({ route: 'refusal', language: 'en' });
+    expect(await read('Can you give me investment advice?')).toEqual({
+      route: 'refusal',
+      language: 'en',
+    });
+    expect(await read('An investor asked.')).toEqual({ route: 'refusal', language: 'en' });
+    expect(await read("What is the tent's price?")).toMatchObject({ productType: 'tent' });
+    expect(await read('Two head torches please')).toMatchObject({ productType: 'headlamp' });
+    expect(await read('Any jacketss?')).toMatchObject({ productType: 'jacket' });
+    expect(await read('Any jackest?')).toMatchObject({ productType: 'jacket' });
+  });
+
+  it('reads an English word with any ending in a Turkish message', async () => {
+    expect(await read('Siyah bootlar var mı?')).toMatchObject({
+      language: 'tr',
+      productType: 'footwear',
+      filters: { color: 'black' },
+    });
+    expect(await read('tentler var mı?')).toMatchObject({ language: 'tr', productType: 'tent' });
+  });
+});

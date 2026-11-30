@@ -64,12 +64,28 @@ describe('longestTerm: a word in its own language (ADR-0107)', () => {
   );
 
   it.each(ENGLISH.filter((term) => term.length >= 4))(
-    'reads the English "%s" with any suffix in a message of either language',
+    'reads the English "%s" with any suffix in a Turkish message',
     (term) => {
-      for (const written of ['tr', 'en'] as const) {
-        expect(reads(`a ${term} b`, term, 'en', written), written).toBe(true);
-        expect(reads(`a ${term}ing b`, term, 'en', written), written).toBe(true);
-        expect(reads(`a ${term}ss b`, term, 'en', written), written).toBe(true);
+      for (const suffix of ['', 'ing', 'ss', 'lar', 'ity']) {
+        expect(reads(`a ${term}${suffix} b`, term, 'en', 'tr'), suffix).toBe(true);
+      }
+    },
+  );
+
+  it.each(ENGLISH.filter((term) => term.length >= 4))(
+    'reads the English "%s" in an English message alone or with an English ending, not at the start of a longer word (ADR-0111)',
+    (term) => {
+      const last = term.at(-1) ?? '';
+      for (const ending of ['', 's', 'es', 'ed', 'd', 'ing', 'able', "'s", '’s', 'ss']) {
+        expect(reads(`a ${term}${ending} b`, term, 'en', 'en'), ending).toBe(true);
+        expect(reads(`a ${term}${ending}`, term, 'en', 'en'), ending).toBe(true);
+      }
+      // yokla's typos in an ending: the last letter doubled before it.
+      for (const ending of [last, `${last}s`, `${last}ing`]) {
+        expect(reads(`a ${term}${ending} b`, term, 'en', 'en'), ending).toBe(true);
+      }
+      for (const longer of ['ity', 'ative', 'lar', 'ful', 'kind', 'ish', '0']) {
+        expect(reads(`a ${term}${longer} b`, term, 'en', 'en'), longer).toBe(false);
       }
     },
   );

@@ -82,7 +82,8 @@ export const VOCABULARY_WORDS: ReadonlySet<string> = new Set([...WORDS_IN.tr, ..
  * Words the real runs held that the typo reading took for the shop's words,
  * though no typo yokla writes of a shop word gives them (ADR-0106): "catalog"
  * isn't "canta" and a suffix, nor "greeting" "green" and one. "mean" left the
- * list when the suffix swap became Turkish (ADR-0107).
+ * list when the suffix swap became Turkish (ADR-0107). "boost" and "coast"
+ * would be "boot" and "coat" with a plural's s swapped (ADR-0111).
  */
 export const NOT_TYPOS: readonly string[] = [
   'catalog',
@@ -92,6 +93,8 @@ export const NOT_TYPOS: readonly string[] = [
   'relay',
   'shared',
   'uzere',
+  'boost',
+  'coast',
 ];
 
 /**
@@ -146,6 +149,18 @@ function suffixSwapped(written: string, known: string): boolean {
   return written.slice(0, -2) + written.slice(-1) === known;
 }
 
+/**
+ * Whether `word`, in a message written in `written`, is `known` with its suffix
+ * swapped: any one-letter suffix of a Turkish word (ADR-0107), or, in an English
+ * message, an English word's plural s (ADR-0111): "jackest" for "jackets", read
+ * as "jacket", and "mesn" for "mens". No other English letter is read so, or
+ * "shore" would be "shoe".
+ */
+function swappedSuffix(word: string, known: string, written: Language): boolean {
+  if (WORDS_IN.tr.has(known)) return suffixSwapped(word, known);
+  return written === 'en' && word.at(-2) === 's' && suffixSwapped(word, known);
+}
+
 /** A way to read a word: as `word`, over its first `length` letters. */
 interface Reading {
   readonly word: string;
@@ -155,8 +170,9 @@ interface Reading {
 /**
  * The ways to read a word of a message written in `written` as a vocabulary
  * word with the same first letter, or a stem and a suffix. In an English
- * message only an English word is a reading, and the suffix swap reads only a
- * Turkish word (ADR-0107).
+ * message only an English word is a reading (ADR-0107). A typo that fits over
+ * several stems is read over the longest (ADR-0111): "jackeets" is "jackets",
+ * not "jacket" and "ets".
  */
 export function readings(word: string, written: Language): Reading[] {
   const found: Reading[] = [];
@@ -164,10 +180,10 @@ export function readings(word: string, written: Language): Reading[] {
     if (known[0] !== word[0]) continue;
     if (known.length >= 4 && word.startsWith(known)) {
       found.push({ word: known, length: known.length });
-    } else if (oneEdit(word, known) || (WORDS_IN.tr.has(known) && suffixSwapped(word, known))) {
+    } else if (oneEdit(word, known) || swappedSuffix(word, known, written)) {
       found.push({ word: known, length: word.length });
     } else if (known.length >= 4) {
-      const length = [known.length - 1, known.length, known.length + 1].find(
+      const length = [known.length + 1, known.length, known.length - 1].find(
         (start) => start >= 4 && start < word.length && oneEdit(word.slice(0, start), known),
       );
       if (length !== undefined) found.push({ word: known, length });

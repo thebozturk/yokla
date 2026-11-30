@@ -104,8 +104,10 @@ describe('correctTypos (ADR-0045)', () => {
 
 describe('the words that are no typos (ADR-0106)', () => {
   it.each(NOT_TYPOS)('reads "%s" as written, a word the reading would take for another', (word) => {
-    expect(correctTypos(word, 'tr')).toBe(word);
-    expect(readings(word, 'tr').length).toBeGreaterThan(0);
+    for (const written of ['tr', 'en'] as const) {
+      expect(correctTypos(word, written), written).toBe(word);
+    }
+    expect(readings(word, 'tr').length + readings(word, 'en').length).toBeGreaterThan(0);
   });
 });
 
@@ -160,5 +162,41 @@ describe('the typo reading in a word’s own language (ADR-0107)', () => {
     expect([WORDS_IN.tr.has('under'), WORDS_IN.en.has('under')]).toEqual([false, true]);
     expect([WORDS_IN.tr.has('mat'), WORDS_IN.en.has('mat')]).toEqual([true, true]);
     expect([WORDS_IN.tr.has('altinda'), WORDS_IN.en.has('cheaper')]).toEqual([true, true]);
+  });
+});
+
+describe('the typo reading of an English ending (ADR-0111)', () => {
+  it('reads a typo that fits over several stems over the longest, in a message of either language', () => {
+    for (const written of ['tr', 'en'] as const) {
+      expect(correctTypos('jackeets', written), written).toBe('jackets');
+      expect(correctTypos('hammokcs', written), written).toBe('hammocks');
+      expect(correctTypos('headlammps', written), written).toBe('headlamps');
+    }
+  });
+
+  it("reads an English word's plural s swapped with its last letter, only in an English message", () => {
+    expect(correctTypos('jackest', 'en')).toBe('jacket');
+    expect(correctTypos('hammocsk', 'en')).toBe('hammock');
+    expect(correctTypos('headlamsp', 'en')).toBe('headlamp');
+    expect(correctTypos('mesn', 'en')).toBe('men');
+    expect(correctTypos('jackest', 'tr')).not.toBe('jacket');
+    expect(correctTypos('mesn', 'tr')).toBe('mesn');
+  });
+
+  it('reads no other letter of an English word swapped so', () => {
+    for (const word of ['shore', 'shove', 'gravy', 'tenet', 'caret']) {
+      expect(correctTypos(word, 'en'), word).toBe(word);
+    }
+  });
+
+  it('reads boost and coast as written, which the swap would take for boot and coat', () => {
+    expect(NOT_TYPOS).toEqual(expect.arrayContaining(['boost', 'coast']));
+    expect(correctTypos('boost the coast', 'en')).toBe('boost the coast');
+  });
+
+  it("reads a Turkish word's suffix swap as before, in a message of either language", () => {
+    expect(correctTypos('kamp ocaig', 'tr')).toBe('kamp ocag');
+    expect(correctTypos('uyku mait', 'en')).toBe('uyku mat');
+    expect(correctTypos('read main', 'en')).toBe('read main');
   });
 });
