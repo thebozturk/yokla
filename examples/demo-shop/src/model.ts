@@ -26,6 +26,7 @@ import {
   GENDERS,
   HANDOFF_TERMS,
   NEGATIONS,
+  NOT_A_COLOR,
   OUT_OF_SCOPE_TERMS,
   POLICY_TOPICS,
   PRODUCT_TYPES,
@@ -221,7 +222,8 @@ export function parseFilters(
   const size = SIZE_PATTERNS.map((pattern) => pattern.exec(text)?.[1]).find(
     (match) => match !== undefined,
   );
-  const color = bestKey(text, COLORS, written);
+  // "red" in "red team" or a Turkish "red edildi" names no colour (ADR-0112).
+  const color = bestKey(text.replaceAll(NOT_A_COLOR, ' '), COLORS, written);
   const gender = bestKey(text, GENDERS, written);
   return {
     ...(priceMax === undefined ? {} : { priceMax }),

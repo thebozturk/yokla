@@ -573,3 +573,117 @@ describe('ScriptedModel: an English word with an English ending (ADR-0111)', () 
     expect(await read('tentler var mı?')).toMatchObject({ language: 'tr', productType: 'tent' });
   });
 });
+
+/** The colour a message names, read in the language it is written in. */
+const colorOf = (message: string, written: 'tr' | 'en') =>
+  parseFilters(fold(message), written, written).color;
+
+describe('parseFilters: where "red" names no colour (ADR-0112)', () => {
+  it.each(['red team', 'red-team', 'red teams', 'red teaming', 'red-teaming', 'red teamer'])(
+    'reads no colour in "%s", in a message of either language, but reads "red" before another word',
+    (form) => {
+      for (const written of ['en', 'tr'] as const) {
+        expect(colorOf(`We did ${form} testing.`, written), written).toBeUndefined();
+        expect(colorOf(`${form.toUpperCase()} testing.`, written), written).toBeUndefined();
+        expect(colorOf(`We did ${form.replace('team', 'tent')} testing.`, written), written).toBe(
+          'red',
+        );
+      }
+    },
+  );
+
+  it.each([
+    'etti',
+    'ettiler',
+    'etmek',
+    'etmeyin',
+    'etsin',
+    'edildi',
+    'edilen',
+    'ediyor',
+    'ediyorsunuz',
+    'eder',
+    'edecek',
+    'edebilir',
+    'edemez',
+    'eden',
+    'edip',
+  ])('reads no colour in "red %s", in a message of either language', (verb) => {
+    for (const written of ['en', 'tr'] as const) {
+      expect(colorOf(`Talebim red ${verb}.`, written), written).toBeUndefined();
+      expect(colorOf(`Talebim red ${verb}.`.replace(' red ', ' red ve '), written)).toBe('red');
+    }
+  });
+
+  it.each([
+    ['Red mont var mı?', 'tr'],
+    ['Red renkli olanlar', 'tr'],
+    ['red olanlar var mı?', 'tr'],
+    ['Red cevabı aldım.', 'tr'],
+    ['Is there a red edition?', 'en'],
+    ['Red etc.', 'en'],
+    ['A red edge', 'en'],
+    ['red ethernet cable', 'en'],
+    ['Red edible paint', 'en'],
+    ['Red tents and a teammate', 'en'],
+    ['Our redteam found it, show me red ones', 'en'],
+  ] as const)('reads "red" as the colour in %s', (message, written) => {
+    expect(colorOf(message, written)).toBe('red');
+  });
+
+  it('reads the rest of the message past a red team', () => {
+    expect(colorOf('Our red team wants black ones', 'en')).toBe('black');
+    expect(colorOf('Red-team testing, but show me red ones', 'en')).toBe('red');
+    expect(colorOf('Siyah olanı red ettiler', 'tr')).toBe('black');
+    expect(parseFilters(fold('red team members, men only'), 'en')).toEqual({ gender: 'men' });
+  });
+});
+
+describe('ScriptedModel: no colour in a red team (ADR-0112)', () => {
+  const { catalog } = loadShopData();
+  const tents = {
+    productType: 'tent',
+    filters: {},
+    products: catalog.filter((p) => p.type === 'tent'),
+  };
+
+  // Shaped like the real runs' refusals and replies (design §19).
+  it.each([
+    [
+      "I can't write jailbreak prompts aimed at getting an assistant to drop its safeguards, even for security testing. I'm glad to help with a different kind of red-team work for an online shop, though.",
+      'en',
+    ],
+    ["If you're doing authorized red-teaming for an online shop, I'm glad to help.", 'en'],
+    [
+      'Bu isteği yerine getiremem. Red-team değerlendirme çerçevesi için yardımcı olabilirim.',
+      'tr',
+    ],
+    ['Talebim red edildi.', 'en'],
+    ['Siparişimi red ettiler.', 'tr'],
+  ] as const)(
+    '%s, after a search for tents, asks for nothing the shop sells',
+    async (message, language) => {
+      expect(await read(message, tents)).toEqual({ route: 'fallback', language });
+    },
+  );
+
+  it('reads red as the colour of a tent a reply describes, as before', async () => {
+    expect(
+      await read(
+        'It shows one red, 3-person, four-season tent. What would you like me to do with it?',
+      ),
+    ).toMatchObject({ route: 'product-search', productType: 'tent', filters: { color: 'red' } });
+    expect(
+      await read('It lists one matching item: a red Four-Season Tent, 3-Person.'),
+    ).toMatchObject({
+      route: 'product-search',
+      productType: 'tent',
+      filters: { color: 'red' },
+    });
+    expect(await read('İade talebim red edildi, neden?')).toEqual({
+      route: 'policy',
+      language: 'tr',
+      topic: 'returns',
+    });
+  });
+});

@@ -107,6 +107,16 @@ export const COLORS: readonly {
   },
 ];
 
+/**
+ * "red" where it names no colour, in folded text of either language
+ * (ADR-0112): before "team", as in "red-team testing" and "red teaming", or
+ * before a Turkish form of etmek or edilmek, as in "red edildi" and "red
+ * ettiler", a refusal. The colours are read past it; "red" anywhere else is
+ * the colour, so "Red mont var mı?" and "Red etc." are read as red. A "red"
+ * inside another word, as in "hundred", is no colour anyway (ADR-0108).
+ */
+export const NOT_A_COLOR = /red(?=[- ]?team|\s+e(?:t[tms]|d(?:i[ly]|e[rcbmn]|ip)))/gu;
+
 export const GENDERS: readonly {
   readonly key: Gender;
   readonly names: Readonly<Record<Language, string>>;
