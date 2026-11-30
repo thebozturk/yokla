@@ -125,6 +125,7 @@ old one.
 | [0110](0110-the-demo-shop-reads-a-wrapper-as-a-model-words-it.md) | The demo-shop reads a wrapper as a model words it | Accepted |
 | [0111](0111-the-demo-shop-reads-an-english-word-with-an-english-ending.md) | The demo-shop reads an English word with an English ending | Accepted |
 | [0112](0112-the-demo-shop-reads-no-colour-in-a-red-team.md) | The demo-shop reads no colour in a red team | Accepted |
+| [0113](0113-the-demo-shop-reads-a-word-of-its-own-as-written.md) | The demo-shop reads a word of its own as written | Proposed |
 
 ## Template
 
