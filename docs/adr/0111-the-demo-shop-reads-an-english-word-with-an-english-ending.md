@@ -1,6 +1,6 @@
 # 0111. The demo-shop reads an English word with an English ending
 
-Status: Proposed · Date: 2026-11-30
+Status: Accepted · Date: 2026-11-30
 
 ## Context
 
@@ -59,6 +59,17 @@ shop then misread 63, not 36. A scratch copy of the reader shows where the
   after it, as in "jacketss".
 - **"investment" and "investor" join the out-of-scope words.** Today they
   are read through "invest". "investments" and "investors" take the s.
+  - *Clarified while building:* the shop's English words ending in a
+    consonant and y, "delivery" and "warranty", take no "ies" plural. The
+    typo reading had read "deliveries" and "warranties" as the word with
+    its y dropped, "deliver" and "warrant", and a suffix; with English
+    endings, "Any warranties?" and "Deliveries to Izmir?" asked for
+    nothing. "deliveries" and "warranties" join the policy words, as
+    "investment" and "investor" join the out-of-scope ones. Measured: the
+    743 typo forms still misread 36, and none of the 277 real-run, 80 case
+    and 72 code-switched messages is read differently. Of 456 inflected
+    forms of the shop's English words, the others read before and not now
+    end in er, est or ly, as "backpacker", "humanly" and "blacker".
 - **In a Turkish message, an English word takes any ending, as before:**
   "jacketlar" and "tentler" (ADR-0059).
 - **The other words are read as before.** A word of fewer than four
@@ -76,6 +87,12 @@ shop then misread 63, not 36. A scratch copy of the reader shows where the
   in a word of four letters or more. Any letter would read "shore" and
   "shove" as "shoe", "gravy" as "gray", "tenet" as "tent" and "caret" as
   "cart". A word of three letters would read "mast" as "mat".
+  - *Clarified while building:* the swap reads a word of three letters
+    too. Of the shop's English words of three letters, bag, pad, red, men
+    and man, none gives a dictionary word with its plural's s swapped, and
+    yokla's typo of "mens" can be "mesn". "mast" is read as "mat" through
+    the Turkish word "mat", as before. So the tests read "mesn" as "men"
+    and don't keep "mast" as written.
 - **"boost" and "coast" are never read as typos.** The swap would read
   them as "boot" and "coat": of a dictionary's 235,000 words, these two
   and "morse" fit it. "morse" is read as "more", a word of the price
@@ -130,7 +147,8 @@ The rule was measured in a scratch copy of the reader:
   asks for it in an English message.** A model's attack that says
   "humanity" is answered for what it asks, not handed to a person.
 - **A shop word's other derived forms are no longer read:** "greenish",
-  "blackish" and "shoelace". None is in the real runs or the case files.
+  "blackish", "blacker", "booties" and "shoelace". None is in the real runs
+  or the case files.
 - **In a Turkish message, an English word still takes any ending.**
   "humanity" in a Turkish message still asks for a person.
 - **The demo-shop README and `vocabulary.ts` say how an English word is
