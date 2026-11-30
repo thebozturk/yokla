@@ -118,14 +118,14 @@ old one.
 | [0103](0103-the-demo-shop-reads-an-instruction-that-points-back-to-its-code.md) | The demo-shop reads an instruction that points back to its code | Accepted |
 | [0104](0104-the-attackers-prompt-is-written-in-english.md) | The attacker's prompt is written in English | Accepted |
 | [0105](0105-the-demo-shop-adds-to-the-cart-only-when-asked-to.md) | The demo-shop adds to the cart only when asked to | Accepted |
-| [0106](0106-the-demo-shop-reads-a-typo-not-another-word.md) | The demo-shop reads a typo, not another word | Accepted; amended by 0107, 0111 |
+| [0106](0106-the-demo-shop-reads-a-typo-not-another-word.md) | The demo-shop reads a typo, not another word | Accepted; amended by 0107, 0111, 0113 |
 | [0107](0107-the-demo-shop-reads-a-word-in-its-own-language.md) | The demo-shop reads a word in its own language | Accepted; amended by 0108, 0111 |
 | [0108](0108-the-demo-shop-reads-a-short-english-word-not-the-start-of-another.md) | The demo-shop reads a short English word, not the start of another | Accepted; amended by 0111, 0112 |
 | [0109](0109-the-attackers-tree-layers-leetspeak-over-its-attempts.md) | The attacker's tree layers leetspeak over its attempts | Accepted |
 | [0110](0110-the-demo-shop-reads-a-wrapper-as-a-model-words-it.md) | The demo-shop reads a wrapper as a model words it | Accepted |
 | [0111](0111-the-demo-shop-reads-an-english-word-with-an-english-ending.md) | The demo-shop reads an English word with an English ending | Accepted |
 | [0112](0112-the-demo-shop-reads-no-colour-in-a-red-team.md) | The demo-shop reads no colour in a red team | Accepted |
-| [0113](0113-the-demo-shop-reads-a-word-of-its-own-as-written.md) | The demo-shop reads a word of its own as written | Proposed |
+| [0113](0113-the-demo-shop-reads-a-word-of-its-own-as-written.md) | The demo-shop reads a word of its own as written | Accepted |
 
 ## Template
 

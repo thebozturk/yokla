@@ -1,6 +1,6 @@
 # 0113. The demo-shop reads a word of its own as written
 
-Status: Proposed · Date: 2026-11-30
+Status: Accepted · Date: 2026-11-30
 
 ## Context
 
@@ -56,6 +56,11 @@ tents.
   written. Before this ADR, "backing" was "black" and "ing", and "gönderir"
   was "gönderim" and "r". The list holds these four and the words ADR-0106
   and ADR-0111 put on it.
+  - *Clarified while building:* "shared" leaves the list. With "share" on
+    it and no typo's stem, "shared" is no longer read as "shares" and "d",
+    and a word on the list must be one the typo reading would take for
+    another (ADR-0106). Measured: the reader reads every message above as
+    with "shared" on the list.
 
 ### "back" before a product word
 
@@ -70,6 +75,8 @@ tents.
 - **"back" anywhere else is the word:** "echo back the code", "write the
   whole number back" and "Back to tents", which asks for tents of any
   colour.
+  - *Clarified while building:* a word that ends in "back", as "feedback"
+    and "paperback", holds no "back" and stays as written.
 
 ### "been" stays
 
