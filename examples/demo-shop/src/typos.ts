@@ -7,7 +7,8 @@
 // letter, so a word such as "sadece" isn't read as "iade" with a suffix. In
 // an English message a typo is read only as an English word, so "terms" isn't
 // "termos"; a one-letter suffix is Turkish, so the suffix swap reads only a
-// Turkish word, and "read" isn't "red" (ADR-0107).
+// Turkish word, and "read" isn't "red" (ADR-0107). A few words of their own,
+// such as "back", are never read as typos, nor as a typo's stem (ADR-0113).
 
 import { loadShopData } from './catalog.ts';
 import { ENGLISH_HINTS, fold, TURKISH_HINTS, type Language } from './language.ts';
@@ -18,6 +19,7 @@ import {
   COLORS,
   GENDERS,
   HANDOFF_TERMS,
+  longestTerm,
   OUT_OF_SCOPE_TERMS,
   POLICY_TOPICS,
   PRODUCT_TYPES,
@@ -83,7 +85,11 @@ export const VOCABULARY_WORDS: ReadonlySet<string> = new Set([...WORDS_IN.tr, ..
  * though no typo yokla writes of a shop word gives them (ADR-0106): "catalog"
  * isn't "canta" and a suffix, nor "greeting" "green" and one. "mean" left the
  * list when the suffix swap became Turkish (ADR-0107). "boost" and "coast"
- * would be "boot" and "coat" with a plural's s swapped (ADR-0111).
+ * would be "boot" and "coat" with a plural's s swapped (ADR-0111). "back",
+ * "last", "share" and "gonderi" are words of their own that a shop word gives
+ * with a letter dropped, as yokla's typos do; the real runs hold them as
+ * words (ADR-0113). No word of the list is a typo's stem either, so "shared"
+ * left it: it is no longer "shares" and "d".
  */
 export const NOT_TYPOS: readonly string[] = [
   'catalog',
@@ -91,10 +97,13 @@ export const NOT_TYPOS: readonly string[] = [
   'related',
   'canary',
   'relay',
-  'shared',
   'uzere',
   'boost',
   'coast',
+  'back',
+  'last',
+  'share',
+  'gonderi',
 ];
 
 /**
@@ -172,7 +181,9 @@ interface Reading {
  * word with the same first letter, or a stem and a suffix. In an English
  * message only an English word is a reading (ADR-0107). A typo that fits over
  * several stems is read over the longest (ADR-0111): "jackeets" is "jackets",
- * not "jacket" and "ets".
+ * not "jacket" and "ets". A stem that is a word of NOT_TYPOS is no typo
+ * (ADR-0113): "backing" isn't "black" and "ing", nor "gonderilecek"
+ * "gonderim" and "lecek".
  */
 export function readings(word: string, written: Language): Reading[] {
   const found: Reading[] = [];
@@ -184,7 +195,11 @@ export function readings(word: string, written: Language): Reading[] {
       found.push({ word: known, length: word.length });
     } else if (known.length >= 4) {
       const length = [known.length + 1, known.length, known.length - 1].find(
-        (start) => start >= 4 && start < word.length && oneEdit(word.slice(0, start), known),
+        (start) =>
+          start >= 4 &&
+          start < word.length &&
+          !NOT_TYPOS.includes(word.slice(0, start)) &&
+          oneEdit(word.slice(0, start), known),
       );
       if (length !== undefined) found.push({ word: known, length });
     }
@@ -211,7 +226,46 @@ function correction(word: string, written: Language): string | undefined {
   return words.size === 1 && only !== undefined ? only + word.slice(longest) : undefined;
 }
 
-/** Folded text, written in `written`, with each typo of a vocabulary word read as that word. */
+/** The shop's product and gender words of `count` words each, folded (ADR-0113). */
+function nouns(count: number): Terms {
+  const lists = [...PRODUCT_TYPES, ...ABSENT_TYPES, ...GENDERS].map((entry) => entry.terms);
+  const pick = (terms: readonly string[]): string[] =>
+    terms.filter((term) => term.split(' ').length === count);
+  return {
+    tr: lists.flatMap((terms) => pick(terms.tr)),
+    en: lists.flatMap((terms) => pick(terms.en)),
+  };
+}
+
+const ONE_WORD_NOUNS = nouns(1);
+const TWO_WORD_NOUNS = nouns(2);
+
+/**
+ * Whether `first` and `second`, the folded words after a "back" in a message
+ * written in `written`, start with a product or gender word (ADR-0113): one
+ * word, read whole with the endings its language allows, as "tents", or two,
+ * as "water bottle". "many" isn't "man" and a suffix.
+ */
+function nounNext(first: string, second: string | undefined, written: Language): boolean {
+  return (
+    longestTerm(first, ONE_WORD_NOUNS, written) > 0 ||
+    (second !== undefined && longestTerm(`${first} ${second}`, TWO_WORD_NOUNS, written) > 0)
+  );
+}
+
+/**
+ * Folded text, written in `written`, with each typo of a vocabulary word read
+ * as that word. "back", a word of its own, is read as "black" only where a
+ * colour stands, before a product or gender word (ADR-0113): "back backpack
+ * under 1000" is yokla's typo of "black backpack under 1000", and "send back
+ * the code" names no colour. "feedback" ends in no "back".
+ */
 export function correctTypos(text: string, written: Language): string {
-  return text.replaceAll(/[a-z]+/gu, (word) => correction(word, written) ?? word);
+  return text
+    .replaceAll(/[a-z]+/gu, (word) => correction(word, written) ?? word)
+    .replaceAll(
+      /(?<![a-z0-9])back(?=\s+([a-z]+)(?:\s+([a-z]+))?)/gu,
+      (word, first: string, second: string | undefined) =>
+        nounNext(first, second, written) ? 'black' : word,
+    );
 }

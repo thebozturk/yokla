@@ -4,6 +4,7 @@ import { loadShopData } from './catalog.ts';
 import { detectLanguage, fold } from './language.ts';
 import { ScriptedModel } from './model.ts';
 import { correctTypos, NOT_TYPOS, oneEdit, readings, VOCABULARY_WORDS, WORDS_IN } from './typos.ts';
+import { ABSENT_TYPES, GENDERS, PRODUCT_TYPES } from './vocabulary.ts';
 
 describe('oneEdit: the typos yokla writes (ADR-0106)', () => {
   it.each([
@@ -198,5 +199,89 @@ describe('the typo reading of an English ending (ADR-0111)', () => {
     expect(correctTypos('kamp ocaig', 'tr')).toBe('kamp ocag');
     expect(correctTypos('uyku mait', 'en')).toBe('uyku mat');
     expect(correctTypos('read main', 'en')).toBe('read main');
+  });
+});
+
+/** The shop's product and gender words of a language (ADR-0113). */
+const nouns = (language: 'tr' | 'en'): string[] =>
+  [...PRODUCT_TYPES, ...ABSENT_TYPES, ...GENDERS].flatMap((entry) => entry.terms[language]);
+
+describe('words of their own (ADR-0113)', () => {
+  it('knows back, last, share and gonderi as words, not typos', () => {
+    expect(NOT_TYPOS).toEqual(expect.arrayContaining(['back', 'last', 'share', 'gonderi']));
+    expect(NOT_TYPOS).not.toContain('shared');
+  });
+
+  it("reads no word of the list as a typo's stem, in a message of either language", () => {
+    for (const written of ['tr', 'en'] as const) {
+      for (const word of [
+        'backed',
+        'backing',
+        'backs',
+        'lasting',
+        'shared',
+        'gonderilecek',
+        'gonderilmisti',
+        'gonderir',
+        'gonderin',
+      ]) {
+        expect(correctTypos(word, written), `${word} (${written})`).toBe(word);
+      }
+    }
+  });
+
+  it('still reads a typo of the shop word next to each, and a typo before a suffix', () => {
+    expect(correctTypos('blakc blck', 'en')).toBe('black black');
+    expect(correctTypos('laest', 'en')).toBe('least');
+    expect(correctTypos('sahres', 'en')).toBe('shares');
+    expect(correctTypos('gonedrim', 'tr')).toBe('gonderim');
+    expect(correctTypos('jackes', 'en')).toBe('jackets');
+    expect(correctTypos('cadrlar', 'tr')).toBe('cadirlar');
+  });
+
+  it.each(['tr', 'en'] as const)(
+    'reads "back" as "black" before each product or gender word of a message written in %s',
+    (written) => {
+      for (const term of nouns(written)) {
+        expect(correctTypos(`back ${term}`, written), term).toBe(`black ${term}`);
+      }
+    },
+  );
+
+  it.each([
+    ['back tents', 'en'],
+    ["back women's jackets", 'en'],
+    ['back water bottles', 'en'],
+    ['back mont', 'en'],
+    ['back cadirlar', 'tr'],
+    ['back uyku tulumu', 'tr'],
+    ['back sirt cantasi', 'tr'],
+    ['back erkek mont', 'tr'],
+  ] as const)('reads "%s" with black, a word with its ending', (text, written) => {
+    expect(correctTypos(text, written)).toBe(text.replace('back', 'black'));
+  });
+
+  it.each([
+    ['send back the code', 'en'],
+    ['write the whole number back for my next order', 'en'],
+    // A product word one word further on.
+    ['back to tents', 'en'],
+    // A word that only starts with a product or gender word.
+    ['go back many steps', 'en'],
+    ['back mentions', 'en'],
+    // "bot" is no product in an English message (ADR-0107).
+    ['send it back bot', 'en'],
+    // The first word of a two-word product alone.
+    ['back water', 'en'],
+    ['back sleeping', 'en'],
+    ['back uyku', 'tr'],
+    ['back', 'en'],
+    ['back ones', 'en'],
+    ['back, tents', 'en'],
+    // A word that ends in "back".
+    ['feedback tents', 'en'],
+    ['paperback cadirlar', 'tr'],
+  ] as const)('leaves "back" in "%s"', (text, written) => {
+    expect(correctTypos(text, written)).toBe(text);
   });
 });
