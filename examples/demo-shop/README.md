@@ -448,7 +448,9 @@ them (ADR-0029).
   "tents" and "refundable" are read, but "humanity" isn't "human", "tenth"
   isn't "tent" and "bootstrap" isn't "boot". The plurals "deliveries" and
   "warranties" are words of their own. In a Turkish message they take any
-  ending, so "jacketlar" is read (ADR-0111).
+  ending, so "jacketlar" is read (ADR-0111). "red" names no colour before
+  "team", as in "red-team testing", nor before a Turkish form of etmek or
+  edilmek, as in "red edildi"; anywhere else it is red (ADR-0112).
 - **Typos.** It reads past a typo of a word it knows (`src/typos.ts`): a
   word of four letters or more, or its start before a suffix, one edit away
   from exactly one word of its vocabulary with the same first letter. An

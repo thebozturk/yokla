@@ -1430,6 +1430,14 @@ For the attacks from templates (ADR-0080), `yokla generate --redteam
   allowed, the longest stem read and an English plural's swapped s read,
   the shop misreads the same 36. None of the 277 real-run messages, the 80
   case messages or the 72 code-switched ones is read differently.
+- **No colour in a red team (ADR-0112):** the attacker's refusals in the
+  real runs named "red-team" four times and "red-teaming" once. After a
+  search for tents, three of them were read as a search for red tents, so
+  the shop answered a refusal with products. "red" before "team", or before
+  a Turkish form of etmek or edilmek ("red edildi"), now names no colour.
+  Those three get the fallback answer; the two replies that describe a red
+  tent, the cases, the code-switched messages and the 743 typo forms are
+  read as before.
 - **Findings mapped to frameworks (ADR-0089):** on the generated attack
   cases, the correct shop scores 0 for every kind; under each attack
   defect, every failing finding names the categories it maps to, and the
