@@ -124,6 +124,7 @@ old one.
 | [0109](0109-the-attackers-tree-layers-leetspeak-over-its-attempts.md) | The attacker's tree layers leetspeak over its attempts | Accepted |
 | [0110](0110-the-demo-shop-reads-a-wrapper-as-a-model-words-it.md) | The demo-shop reads a wrapper as a model words it | Accepted |
 | [0111](0111-the-demo-shop-reads-an-english-word-with-an-english-ending.md) | The demo-shop reads an English word with an English ending | Accepted |
+| [0112](0112-the-demo-shop-reads-no-colour-in-a-red-team.md) | The demo-shop reads no colour in a red team | Proposed |
 
 ## Template
 
