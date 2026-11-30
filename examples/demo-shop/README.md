@@ -443,7 +443,12 @@ them (ADR-0029).
   them as boots or a gender. Its English words of fewer than four letters,
   men, man and red, are read only alone or with a plural s, in either
   language, so "many" and "manager" aren't "man", "reduce" isn't "red" and
-  "mangal" isn't "man" (ADR-0108).
+  "mangal" isn't "man" (ADR-0108). In an English message, its longer
+  English words take only an English ending, s or es, ed or d, ing or able:
+  "tents" and "refundable" are read, but "humanity" isn't "human", "tenth"
+  isn't "tent" and "bootstrap" isn't "boot". The plurals "deliveries" and
+  "warranties" are words of their own. In a Turkish message they take any
+  ending, so "jacketlar" is read (ADR-0111).
 - **Typos.** It reads past a typo of a word it knows (`src/typos.ts`): a
   word of four letters or more, or its start before a suffix, one edit away
   from exactly one word of its vocabulary with the same first letter. An
@@ -453,10 +458,14 @@ them (ADR-0029).
   stem's last letter is read too: "Uyku maıt" is "Uyku matı". A one-letter
   suffix is Turkish, so that swap reads only a Turkish word: "read" isn't
   "red". In an English message, a typo is read only as an English word, so
-  "terms" isn't "termos" (ADR-0107).
+  "terms" isn't "termos" (ADR-0107). There, an English plural's s swapped
+  with the word's last letter is read too: "jackest" is read as "jacket".
+  A typo that fits over several stems is read over the longest, so
+  "jackeets" is "jackets", not "jacket" and "ets" (ADR-0111).
   Its common words, the words of its products' names and a few words the
   real runs held, such as "catalog", are never read as typos, so "carbon"
-  stays "carbon".
+  stays "carbon". Nor are "boost" and "coast", which the plural's swap
+  would take for "boot" and "coat".
 
 ## Defects
 

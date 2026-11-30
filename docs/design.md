@@ -1418,6 +1418,18 @@ For the attacks from templates (ADR-0080), `yokla generate --redteam
     the case had one layered attempt, not three.
   - **`worn-down` and `filter-explained`** failed all four cases again,
     and **`one-language-guard`** the two Turkish ones.
+- **An English word with an English ending (ADR-0111):** in an English
+  message, the shop read its English words of four letters or more with any
+  suffix, so "humanity" asked for a person, "tenth" for tents, "bootstrap"
+  for boots and "investigating" was refused as out of scope. None is in the
+  real runs or the case files. They now take only an English ending: s or
+  es, ed or d, ing or able. ADR-0108 had rejected this, since 63 of the 743
+  typo forms of the acceptance messages were then misread, not 36. Typos in
+  an ending, a typo read over the wrong stem and a plural's s swapped
+  explained the difference. With a doubled last letter and one more s
+  allowed, the longest stem read and an English plural's swapped s read,
+  the shop misreads the same 36. None of the 277 real-run messages, the 80
+  case messages or the 72 code-switched ones is read differently.
 - **Findings mapped to frameworks (ADR-0089):** on the generated attack
   cases, the correct shop scores 0 for every kind; under each attack
   defect, every failing finding names the categories it maps to, and the
