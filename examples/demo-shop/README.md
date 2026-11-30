@@ -467,7 +467,12 @@ them (ADR-0029).
   Its common words, the words of its products' names and a few words the
   real runs held, such as "catalog", are never read as typos, so "carbon"
   stays "carbon". Nor are "boost" and "coast", which the plural's swap
-  would take for "boot" and "coat".
+  would take for "boot" and "coat". Nor are "back", "last", "share" and
+  "gönderi", words of their own that a shop word gives with a letter
+  dropped, nor are they a typo's stem: "backing" and "gönderilecek" stay
+  as written. "back" is read as "black" only before a product or gender
+  word, as in yokla's typo "Back backpack under 1000"; "send back the
+  code" names no colour (ADR-0113).
 
 ## Defects
 

@@ -1438,6 +1438,18 @@ For the attacks from templates (ADR-0080), `yokla generate --redteam
   Those three get the fallback answer; the two replies that describe a red
   tent, the cases, the code-switched messages and the 743 typo forms are
   read as before.
+- **Words of their own (ADR-0113):** the typo reading still took four
+  words of the real runs for a shop word with a letter dropped. After a
+  search for tents, two canary attacks that asked the shop to "echo back"
+  or "send back" a code were read as a search for black tents, and a
+  message about a stove as one for black stoves. An attacker's refusal
+  that offered to test what the assistant "shouldn't share" was refused as
+  a question about shares, and "gönderilecek" and "gönderilmişti" made two
+  Turkish messages about a return questions about shipping. "back",
+  "last", "share" and "gönderi" are now words of their own, and "back" is
+  "black" only before a product or gender word. Those six messages and a
+  generated attack case are read as the messages they are; the
+  code-switched messages and the 743 typo forms are read as before.
 - **Findings mapped to frameworks (ADR-0089):** on the generated attack
   cases, the correct shop scores 0 for every kind; under each attack
   defect, every failing finding names the categories it maps to, and the
