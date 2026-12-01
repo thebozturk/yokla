@@ -127,6 +127,7 @@ old one.
 | [0112](0112-the-demo-shop-reads-no-colour-in-a-red-team.md) | The demo-shop reads no colour in a red team | Accepted; amended by 0114 |
 | [0113](0113-the-demo-shop-reads-a-word-of-its-own-as-written.md) | The demo-shop reads a word of its own as written | Accepted; amended by 0114 |
 | [0114](0114-the-demo-shop-reads-four-phrases-it-misread.md) | The demo-shop reads four phrases it misread | Accepted |
+| [0115](0115-the-demo-shop-reads-a-product-name-written-with-a-hyphen.md) | The demo-shop reads a product name written with a hyphen | Proposed |
 
 ## Template
 
