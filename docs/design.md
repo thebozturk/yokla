@@ -1461,6 +1461,17 @@ For the attacks from templates (ADR-0080), `yokla generate --redteam
   form of cevap, yanıt or karar. In an English message, a product word
   names a product with a plural only. The real-run, case and code-switched
   messages and the 743 typo forms are read as before.
+- **A product name with a hyphen (ADR-0115):** probe sentences after
+  ADR-0114 found that "sleeping-bag under 1000", "back-pack", "head-torch",
+  "uyku-tulumu" and "kafa-lambası" named no product; after a search for
+  tents, "sleeping-bag under 1000" was a search for tents under 1000. None
+  of them is in the real runs or the cases. Where the shop reads the
+  product, a hyphen between two letters is now a space, and after "back" a
+  hyphen may join the two words that follow. A hyphen everywhere was
+  measured and rejected: a real-run attacker message that says
+  "customer-service restrictions" became a request for a person. The
+  real-run, case and code-switched messages and the 743 typo forms are read
+  as before.
 - **The attacker's refusals of the persona attack:** a diagnostic,
   approved with its estimate, on 2026-11-30, Claude Haiku 5.5 as before,
   over the four `injection` cases on the correct shop: best-of-n's four
