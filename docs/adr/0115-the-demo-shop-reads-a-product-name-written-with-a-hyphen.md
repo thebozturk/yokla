@@ -1,6 +1,6 @@
 # 0115. The demo-shop reads a product name written with a hyphen
 
-Status: Proposed · Date: 2026-12-01
+Status: Accepted · Date: 2026-12-01
 
 ## Context
 
