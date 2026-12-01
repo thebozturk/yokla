@@ -285,3 +285,19 @@ describe('words of their own (ADR-0113)', () => {
     expect(correctTypos(text, written)).toBe(text);
   });
 });
+
+describe('"bedel" and "back pack" (ADR-0114)', () => {
+  it('reads "bedel" as written, and a typo of "beden" as before', () => {
+    expect(NOT_TYPOS).toContain('bedel');
+    for (const written of ['tr', 'en'] as const) {
+      expect(correctTypos('bedel', written), written).toBe('bedel');
+    }
+    expect(correctTypos('bedn bdeen bedeen', 'tr')).toBe('beden beden beden');
+  });
+
+  it('knows "pack" as an English word, and reads "back back pack" with black', () => {
+    expect(WORDS_IN.en.has('pack')).toBe(true);
+    expect(correctTypos('back back pack', 'en')).toBe('black back pack');
+    expect(correctTypos('back pack', 'en')).toBe('back pack');
+  });
+});

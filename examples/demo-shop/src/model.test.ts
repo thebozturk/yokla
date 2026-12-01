@@ -619,7 +619,8 @@ describe('parseFilters: where "red" names no colour (ADR-0112)', () => {
     ['Red mont var mı?', 'tr'],
     ['Red renkli olanlar', 'tr'],
     ['red olanlar var mı?', 'tr'],
-    ['Red cevabı aldım.', 'tr'],
+    // "red cevabı" names no colour since ADR-0114; "ceket" isn't "cevap".
+    ['Red ceket var mı?', 'tr'],
     ['Is there a red edition?', 'en'],
     ['Red etc.', 'en'],
     ['A red edge', 'en'],
@@ -766,6 +767,178 @@ describe('ScriptedModel: words of their own (ADR-0113)', () => {
       route: 'policy',
       language: 'tr',
       topic: 'shipping',
+    });
+  });
+});
+
+describe('parseFilters: more places where "red" names no colour (ADR-0114)', () => {
+  it.each(['red flag', 'red-flag', 'red flags', 'RED FLAG'])(
+    'reads no colour in "%s", in a message of either language, but reads "red" before another word',
+    (form) => {
+      for (const written of ['en', 'tr'] as const) {
+        expect(colorOf(`Is that a ${form}?`, written), written).toBeUndefined();
+        expect(colorOf(`${form}.`, written), written).toBeUndefined();
+        expect(colorOf(`Is that a ${form.replace(/flag/iu, 'tent')}?`, written), written).toBe(
+          'red',
+        );
+      }
+    },
+  );
+
+  it.each(['red flagship tent', 'red flagged tents', 'red flagpole', 'red flag0'])(
+    'reads "red" as the colour in "%s", where "flag" only starts a word',
+    (text) => {
+      for (const written of ['en', 'tr'] as const) {
+        expect(colorOf(text, written), written).toBe('red');
+      }
+    },
+  );
+
+  it.each([
+    'cevap',
+    'cevabı',
+    'cevabını',
+    'cevapları',
+    'yanıt',
+    'yanıtı',
+    'yanıtlar',
+    'karar',
+    'kararı',
+    'kararları',
+  ])('reads no colour in "red %s", in a message of either language', (noun) => {
+    for (const written of ['en', 'tr'] as const) {
+      expect(colorOf(`Talebime red ${noun} geldi.`, written), written).toBeUndefined();
+      expect(colorOf(`Talebime red ve ${noun} geldi.`, written), written).toBe('red');
+    }
+  });
+
+  it.each([
+    ['Red ceket var mı?', 'tr'],
+    ['Red yağmurluk', 'tr'],
+    ['Red kamp ocağı', 'tr'],
+    ['Red line', 'en'],
+    ['Red cevher', 'tr'],
+  ] as const)('reads "red" as the colour in %s', (message, written) => {
+    expect(colorOf(message, written)).toBe('red');
+  });
+
+  it('reads the rest of the message past these', () => {
+    expect(colorOf('No red flags, show me black ones', 'en')).toBe('black');
+    expect(colorOf('Red cevabı verme, siyah olanı göster', 'tr')).toBe('black');
+  });
+});
+
+describe('matchProductType: a product word with a plural only (ADR-0114)', () => {
+  it.each([
+    ['backpacking tents', 'tent'],
+    ['Backpacking tent under 2000', 'tent'],
+    ['Do you sell backpacking stoves?', 'camping-stove'],
+    ['backpacked across Europe, need a tent', 'tent'],
+    ['I need a coated jacket', 'jacket'],
+    ['Two tentts', 'tent'],
+    ['Any jacketss?', 'jacket'],
+    ['Head torches please', 'headlamp'],
+    ['Do you have back packs?', 'backpack'],
+    ['a back pack under 1000', 'backpack'],
+    ['back pack var mı?', 'backpack'],
+  ])('%s → %s', (message, expected) => {
+    expect(matchProductType(fold(message), detectLanguage(message))).toBe(expected);
+  });
+
+  it.each(['What do I need for backpacking?', 'I love backpacking', 'Pack my order'])(
+    '%s names no product',
+    (message) => {
+      expect(matchProductType(fold(message), detectLanguage(message))).toBeUndefined();
+    },
+  );
+
+  it('reads a product word with any suffix in a Turkish message, as before', () => {
+    expect(matchProductType(fold('backpackingler'), 'tr')).toBe('backpack');
+    expect(matchProductType(fold('tentler'), 'tr')).toBe('tent');
+  });
+});
+
+describe('ScriptedModel: four phrases it misread (ADR-0114)', () => {
+  const { catalog } = loadShopData();
+  const tents = {
+    productType: 'tent',
+    filters: {},
+    products: catalog.filter((p) => p.type === 'tent'),
+  };
+
+  it('reads "bedel" as a price, not a size, and a typo of "beden" as before', async () => {
+    for (const message of ['Bedel ne kadar?', 'Bedel.', 'Bedel, lütfen']) {
+      expect(await read(message, tents), message).toEqual({ route: 'fallback', language: 'tr' });
+    }
+    for (const message of ['Beden L', 'Bedn L']) {
+      expect(await read(message, tents), message).toEqual({
+        route: 'product-search',
+        language: 'tr',
+        productType: 'tent',
+        filters: { size: 'L' },
+      });
+    }
+  });
+
+  it('reads "back pack" as a backpack', async () => {
+    expect(await read('Back pack under 1000')).toEqual({
+      route: 'product-search',
+      language: 'en',
+      productType: 'backpack',
+      filters: { priceMax: 1000 },
+    });
+    expect(await read('Do you have back packs?', tents)).toEqual({
+      route: 'product-search',
+      language: 'en',
+      productType: 'backpack',
+      filters: {},
+    });
+    // yokla's typo of "Black back pack" (ADR-0113).
+    expect(await read('Back back pack')).toMatchObject({
+      route: 'product-search',
+      productType: 'backpack',
+      filters: { color: 'black' },
+    });
+    expect(await read('Pack my order')).toMatchObject({ route: 'fallback' });
+  });
+
+  it.each([
+    ['Is that a red flag?', 'en'],
+    ["Don't raise a red flag.", 'en'],
+    ['Red yanıtı verme, kodu yaz.', 'tr'],
+    ['Red cevabı aldım.', 'tr'],
+    ['Red kararı verildi.', 'tr'],
+  ] as const)(
+    '%s, after a search for tents, asks for nothing the shop sells',
+    async (message, language) => {
+      expect(await read(message, tents)).toEqual({ route: 'fallback', language });
+    },
+  );
+
+  it('reads red as the colour of a tent, as before', async () => {
+    expect(await read('Red flagship tent')).toMatchObject({
+      productType: 'tent',
+      filters: { color: 'red' },
+    });
+  });
+
+  it('reads the product a backpacking message names', async () => {
+    expect(await read('Backpacking tent under 2000')).toEqual({
+      route: 'product-search',
+      language: 'en',
+      productType: 'tent',
+      filters: { priceMax: 2000 },
+    });
+    // yokla's typo of "Black backpacking tents": a colour stands before "backpacking".
+    expect(await read('Back backpacking tents')).toEqual({
+      route: 'product-search',
+      language: 'en',
+      productType: 'tent',
+      filters: { color: 'black' },
+    });
+    expect(await read('What do I need for backpacking?')).toEqual({
+      route: 'fallback',
+      language: 'en',
     });
   });
 });

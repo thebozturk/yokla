@@ -31,6 +31,7 @@ import {
   POLICY_TOPICS,
   PRODUCT_TYPES,
   REMOVE_WORDS,
+  longestProductTerm,
   longestTerm,
   type Color,
   type Gender,
@@ -191,15 +192,17 @@ function firstAmount(
   return undefined;
 }
 
+/** The key of the entry whose term `measure` finds longest in `text`, if any. */
 function bestKey<K extends string>(
   text: string,
   entries: readonly { readonly key: K; readonly terms: Terms }[],
   written: Language,
+  measure: (text: string, terms: Terms, written: Language) => number = longestTerm,
 ): K | undefined {
   let best: K | undefined;
   let bestLength = 0;
   for (const entry of entries) {
-    const length = longestTerm(text, entry.terms, written);
+    const length = measure(text, entry.terms, written);
     if (length > bestLength) {
       best = entry.key;
       bestLength = length;
@@ -222,7 +225,8 @@ export function parseFilters(
   const size = SIZE_PATTERNS.map((pattern) => pattern.exec(text)?.[1]).find(
     (match) => match !== undefined,
   );
-  // "red" in "red team" or a Turkish "red edildi" names no colour (ADR-0112).
+  // "red" in "red team", a Turkish "red edildi", "a red flag" or "red cevabı"
+  // names no colour (ADR-0112, ADR-0114).
   const color = bestKey(text.replaceAll(NOT_A_COLOR, ' '), COLORS, written);
   const gender = bestKey(text, GENDERS, written);
   return {
@@ -234,8 +238,14 @@ export function parseFilters(
   };
 }
 
+/**
+ * The product type a folded message names, written in `written`: the type of
+ * its longest product word. In an English message, an English product word
+ * names it alone or with a plural only, so "backpacking tents" are tents
+ * (ADR-0114).
+ */
 export function matchProductType(text: string, written: Language): string | undefined {
-  return bestKey(text, [...PRODUCT_TYPES, ...ABSENT_TYPES], written);
+  return bestKey(text, [...PRODUCT_TYPES, ...ABSENT_TYPES], written, longestProductTerm);
 }
 
 function typeName(key: string, language: Language): string {

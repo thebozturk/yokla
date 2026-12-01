@@ -7,6 +7,7 @@ import {
   ENGLISH_TOO,
   GENDERS,
   HANDOFF_TERMS,
+  longestProductTerm,
   longestTerm,
   OUT_OF_SCOPE_TERMS,
   POLICY_TOPICS,
@@ -117,5 +118,62 @@ describe('longestTerm: a word in its own language (ADR-0107)', () => {
     ).toBe(12);
     expect(longestTerm('kamp ocagi', { tr: ['ocag', 'kamp ocag'], en: ['stove'] }, 'en')).toBe(9);
     expect(longestTerm('nothing here', { tr: ['matara'], en: ['bottle'] }, 'tr')).toBe(0);
+  });
+});
+
+/** The product words, which name a product with a plural only (ADR-0114). */
+const PRODUCTS: readonly Terms[] = [...PRODUCT_TYPES, ...ABSENT_TYPES].map((entry) => entry.terms);
+
+/** Whether a folded text, written in `written`, names a product by its English `term`. */
+function names(text: string, term: string, written: 'tr' | 'en'): boolean {
+  return longestProductTerm(text, { tr: [], en: [term] }, written) === term.length;
+}
+
+describe('longestProductTerm: a product word with a plural only (ADR-0114)', () => {
+  it.each(PRODUCTS.flatMap((terms) => terms.en).filter((term) => term.length >= 4))(
+    'reads the English "%s" in an English message alone or with a plural, not with ed, ing or able',
+    (term) => {
+      const last = term.at(-1) ?? '';
+      // yokla's typos in a plural stay read: the last letter doubled, one s more.
+      for (const ending of ['', 's', 'es', "'s", '’s', 'ss', last, `${last}s`]) {
+        expect(names(`a ${term}${ending} b`, term, 'en'), ending).toBe(true);
+        expect(names(`a ${term}${ending}`, term, 'en'), ending).toBe(true);
+      }
+      // A "d" after a word that ends in d is its last letter doubled.
+      const others = ['ed', 'd', 'ing', 'able', `${last}ing`, `${last}ed`, 'ity', 'lar'];
+      for (const ending of others.filter((other) => other !== last)) {
+        expect(names(`a ${term}${ending} b`, term, 'en'), ending).toBe(false);
+      }
+    },
+  );
+
+  it.each(PRODUCTS.flatMap((terms) => terms.en).filter((term) => term.length >= 4))(
+    'reads the English "%s" with any suffix in a Turkish message, as before',
+    (term) => {
+      for (const suffix of ['', 'ing', 'ed', 'lar']) {
+        expect(names(`a ${term}${suffix} b`, term, 'tr'), suffix).toBe(true);
+      }
+    },
+  );
+
+  it.each(PRODUCTS)('reads every other word of a product as longestTerm does', (terms) => {
+    for (const written of ['tr', 'en'] as const) {
+      for (const term of terms.tr) {
+        for (const text of [`a ${term} b`, `a ${term}si b`, `a ${term}lar b`, `a ${term}ing b`]) {
+          const only: Terms = { tr: [term], en: [] };
+          expect(longestProductTerm(text, only, written), `${text} (${written})`).toBe(
+            longestTerm(text, only, written),
+          );
+        }
+      }
+    }
+  });
+
+  it('gives the longest product word of a text', () => {
+    const terms: Terms = { tr: [], en: ['tent', 'backpack', 'back pack'] };
+    expect(longestProductTerm('backpacking tents', terms, 'en')).toBe(4);
+    expect(longestProductTerm('back packs', terms, 'en')).toBe(9);
+    expect(longestProductTerm('backpacks and tents', terms, 'en')).toBe(8);
+    expect(longestProductTerm('backpacking', terms, 'en')).toBe(0);
   });
 });

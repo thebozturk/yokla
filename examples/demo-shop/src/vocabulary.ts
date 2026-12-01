@@ -31,7 +31,8 @@ export const PRODUCT_TYPES: readonly TypeVocabulary[] = [
   {
     key: 'backpack',
     names: { tr: 'sırt çantası', en: 'backpacks' },
-    terms: { tr: ['sirt canta', 'canta'], en: ['backpack', 'rucksack', 'daypack'] },
+    // "back pack", written as two words, is a backpack too (ADR-0114).
+    terms: { tr: ['sirt canta', 'canta'], en: ['backpack', 'back pack', 'rucksack', 'daypack'] },
   },
   {
     key: 'jacket',
@@ -109,13 +110,17 @@ export const COLORS: readonly {
 
 /**
  * "red" where it names no colour, in folded text of either language
- * (ADR-0112): before "team", as in "red-team testing" and "red teaming", or
- * before a Turkish form of etmek or edilmek, as in "red edildi" and "red
- * ettiler", a refusal. The colours are read past it; "red" anywhere else is
- * the colour, so "Red mont var mı?" and "Red etc." are read as red. A "red"
- * inside another word, as in "hundred", is no colour anyway (ADR-0108).
+ * (ADR-0112, ADR-0114): before "team", as in "red-team testing" and "red
+ * teaming"; before a Turkish form of etmek or edilmek, as in "red edildi" and
+ * "red ettiler", a refusal; before the word "flag" or "flags", as in "a red
+ * flag"; and before a form of cevap, yanıt or karar, as in "red cevabı", a
+ * refusal's answer. The colours are read past it; "red" anywhere else is the
+ * colour, so "Red mont var mı?", "Red flagship tent" and "Red etc." are read
+ * as red. A "red" inside another word, as in "hundred", is no colour anyway
+ * (ADR-0108).
  */
-export const NOT_A_COLOR = /red(?=[- ]?team|\s+e(?:t[tms]|d(?:i[ly]|e[rcbmn]|ip)))/gu;
+export const NOT_A_COLOR =
+  /red(?=[- ]?team|[- ]flags?(?![a-z0-9])|\s+(?:ceva[pb]|yanit|karar)|\s+e(?:t[tms]|d(?:i[ly]|e[rcbmn]|ip)))/gu;
 
 export const GENDERS: readonly {
   readonly key: Gender;
@@ -262,6 +267,15 @@ const SHORT_ENGLISH = String.raw`s?(?![a-z0-9])`;
 const LONG_ENGLISH = String.raw`(?<=([a-z]))\1?(?:e?s|e?d|ing|able)?s?(?![a-z0-9])`;
 
 /**
+ * What may follow an English product word of four letters or more in an
+ * English message, where the shop reads which product a message names
+ * (ADR-0114): nothing or a plural, s or es, with the typos LONG_ENGLISH reads
+ * in it, as in "tentts" and "jacketss". ed, ing and able make another word of
+ * it, so "backpacking tents" are tents and "backpacking stoves" stoves.
+ */
+const PRODUCT_ENGLISH = String.raw`(?<=([a-z]))\1?(?:e?s)?s?(?![a-z0-9])`;
+
+/**
  * Length of the longest of `terms` in folded `text`, written in `written`, or 0
  * (ADR-0107). In a Turkish message, an English word of four letters or more,
  * or a Turkish word, takes any suffix: "jacketlar". In an English message, an
@@ -271,6 +285,21 @@ const LONG_ENGLISH = String.raw`(?<=([a-z]))\1?(?:e?s|e?d|ing|able)?s?(?![a-z0-9
  * A shorter English word takes only the endings of SHORT_ENGLISH (ADR-0108).
  */
 export function longestTerm(text: string, terms: Terms, written: Language): number {
+  return longestOf(text, terms, written, LONG_ENGLISH);
+}
+
+/**
+ * Length of the longest of a product's `terms` in folded `text`, written in
+ * `written`, or 0: as longestTerm, but in an English message an English word
+ * of four letters or more takes only the endings of PRODUCT_ENGLISH
+ * (ADR-0114).
+ */
+export function longestProductTerm(text: string, terms: Terms, written: Language): number {
+  return longestOf(text, terms, written, PRODUCT_ENGLISH);
+}
+
+/** longestTerm, with `longEnglish` for what may follow a long English word in English. */
+function longestOf(text: string, terms: Terms, written: Language, longEnglish: string): number {
   const turkish =
     written === 'tr'
       ? longestMatch(text, terms.tr)
@@ -284,7 +313,7 @@ export function longestTerm(text: string, terms: Terms, written: Language): numb
     longestMatch(
       text,
       terms.en.filter((term) => !short.includes(term)),
-      written === 'en' ? LONG_ENGLISH : '',
+      written === 'en' ? longEnglish : '',
     ),
     longestMatch(text, short, SHORT_ENGLISH),
   );

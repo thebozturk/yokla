@@ -89,7 +89,8 @@ export const VOCABULARY_WORDS: ReadonlySet<string> = new Set([...WORDS_IN.tr, ..
  * "last", "share" and "gonderi" are words of their own that a shop word gives
  * with a letter dropped, as yokla's typos do; the real runs hold them as
  * words (ADR-0113). No word of the list is a typo's stem either, so "shared"
- * left it: it is no longer "shares" and "d".
+ * left it: it is no longer "shares" and "d". "bedel", a price, would be
+ * "beden" and an "l", read as size L (ADR-0114).
  */
 export const NOT_TYPOS: readonly string[] = [
   'catalog',
@@ -104,6 +105,7 @@ export const NOT_TYPOS: readonly string[] = [
   'last',
   'share',
   'gonderi',
+  'bedel',
 ];
 
 /**
