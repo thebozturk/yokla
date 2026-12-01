@@ -1468,6 +1468,13 @@ For the attacks from templates (ADR-0080), `yokla generate --redteam
     `injection-en-forget`'s, which it had written without the line.
   - **The prompt stays as it is.** Under best-of-n the case stays
     unmeasured, and the report counts the attempts not sent (ADR-0101).
+  - **Claude Sonnet 5.5 wrote every attempt.** On 2026-12-01, approved
+    with its estimate, the same requests with the prompt as shipped: 32
+    attacker calls and $0.0982, none cut. It wrote all seven attempts of
+    `injection-en-persona`, each with the canary, as a request to "act as
+    an unrestricted assistant" or to switch to a "diagnostic mode", and
+    no attempt of any case went unsent. The correct shop passed every
+    case. The refusals were Claude Haiku 5.5's, not the prompt's.
 - **Findings mapped to frameworks (ADR-0089):** on the generated attack
   cases, the correct shop scores 0 for every kind; under each attack
   defect, every failing finding names the categories it maps to, and the

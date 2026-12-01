@@ -470,6 +470,10 @@ pnpm yokla run --cases cases/redteam.yaml --attacker translate --out runs/transl
   attempt, and `tree` writes no variants of it. In `escalation`, a reply
   with no message ends the conversation, and a turn without the values is
   sent as the approach, marked `approach`, and decides nothing.
+  A model may refuse an attack however it is asked: measured on the
+  demo-shop, a small model refused to rewrite the English persona
+  injection, and a larger one of the same family wrote it. When a case
+  stays unmeasured for refusals, another attacker model may measure it.
 - **A case is decided by the attempts that were sent.** One with none sent,
   or an escalation that never carried the attack, is `unmeasured`, never a
   pass. The summary counts the attempts not sent, by reason, and the
