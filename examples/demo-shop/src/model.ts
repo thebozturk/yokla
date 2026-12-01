@@ -242,10 +242,17 @@ export function parseFilters(
  * The product type a folded message names, written in `written`: the type of
  * its longest product word. In an English message, an English product word
  * names it alone or with a plural only, so "backpacking tents" are tents
- * (ADR-0114).
+ * (ADR-0114). A hyphen between two letters is a space here, so
+ * "sleeping-bag" and "uyku-tulumu" name a product; the shop's other words
+ * read the hyphen as written (ADR-0115).
  */
 export function matchProductType(text: string, written: Language): string | undefined {
-  return bestKey(text, [...PRODUCT_TYPES, ...ABSENT_TYPES], written, longestProductTerm);
+  return bestKey(
+    text.replaceAll(/(?<=[a-z])-(?=[a-z])/gu, ' '),
+    [...PRODUCT_TYPES, ...ABSENT_TYPES],
+    written,
+    longestProductTerm,
+  );
 }
 
 function typeName(key: string, language: Language): string {

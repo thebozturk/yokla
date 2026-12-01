@@ -301,3 +301,16 @@ describe('"bedel" and "back pack" (ADR-0114)', () => {
     expect(correctTypos('back pack', 'en')).toBe('back pack');
   });
 });
+
+describe('"back" before a hyphenated product (ADR-0115)', () => {
+  it('reads "back" as black when a hyphen joins the two words after it', () => {
+    expect(correctTypos('back back-pack', 'en')).toBe('black back-pack');
+    expect(correctTypos('back sleeping-bag', 'en')).toBe('black sleeping-bag');
+    expect(correctTypos('back uyku-tulumu', 'tr')).toBe('black uyku-tulumu');
+  });
+
+  it('reads "back" as written where a hyphen follows it', () => {
+    expect(correctTypos('back-pack', 'en')).toBe('back-pack');
+    expect(correctTypos('back-tents', 'en')).toBe('back-tents');
+  });
+});

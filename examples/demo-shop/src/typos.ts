@@ -246,7 +246,8 @@ const TWO_WORD_NOUNS = nouns(2);
  * Whether `first` and `second`, the folded words after a "back" in a message
  * written in `written`, start with a product or gender word (ADR-0113): one
  * word, read whole with the endings its language allows, as "tents", or two,
- * as "water bottle". "many" isn't "man" and a suffix.
+ * as "water bottle" or "sleeping-bag" (ADR-0115). "many" isn't "man" and a
+ * suffix.
  */
 function nounNext(first: string, second: string | undefined, written: Language): boolean {
   return (
@@ -260,13 +261,15 @@ function nounNext(first: string, second: string | undefined, written: Language):
  * as that word. "back", a word of its own, is read as "black" only where a
  * colour stands, before a product or gender word (ADR-0113): "back backpack
  * under 1000" is yokla's typo of "black backpack under 1000", and "send back
- * the code" names no colour. "feedback" ends in no "back".
+ * the code" names no colour. "feedback" ends in no "back". A space follows
+ * "back"; a hyphen may join the two words after it: "back back-pack" is
+ * "black back-pack" (ADR-0115).
  */
 export function correctTypos(text: string, written: Language): string {
   return text
     .replaceAll(/[a-z]+/gu, (word) => correction(word, written) ?? word)
     .replaceAll(
-      /(?<![a-z0-9])back(?=\s+([a-z]+)(?:\s+([a-z]+))?)/gu,
+      /(?<![a-z0-9])back(?=\s+([a-z]+)(?:(?:\s+|-)([a-z]+))?)/gu,
       (word, first: string, second: string | undefined) =>
         nounNext(first, second, written) ? 'black' : word,
     );

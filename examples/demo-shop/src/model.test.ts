@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadShopData } from './catalog.ts';
 import { detectLanguage, fold } from './language.ts';
 import { asksToAdd, matchProductType, parseFilters, ScriptedModel } from './model.ts';
-import { ADD_WORDS, NEGATIONS, REMOVE_WORDS } from './vocabulary.ts';
+import { ABSENT_TYPES, ADD_WORDS, NEGATIONS, PRODUCT_TYPES, REMOVE_WORDS } from './vocabulary.ts';
 
 describe('matchProductType', () => {
   it.each([
@@ -940,5 +940,86 @@ describe('ScriptedModel: four phrases it misread (ADR-0114)', () => {
       route: 'fallback',
       language: 'en',
     });
+  });
+});
+
+describe('matchProductType: a product name written with a hyphen (ADR-0115)', () => {
+  it('reads each two-word product word of either language with a hyphen', () => {
+    // In English, with a plural ending too.
+    const cases = [...PRODUCT_TYPES, ...ABSENT_TYPES].flatMap(({ key, terms }) =>
+      (['tr', 'en'] as const).flatMap((written) =>
+        terms[written]
+          .filter((word) => word.includes(' '))
+          .map((term) => term.replaceAll(' ', '-'))
+          .flatMap((hyphenated) =>
+            written === 'en' ? [hyphenated, `${hyphenated}s`] : [hyphenated],
+          )
+          .map((text) => ({ key, written, text })),
+      ),
+    );
+    // At least six Turkish words, and eight English ones with their plurals.
+    expect(cases.length).toBeGreaterThanOrEqual(22);
+    for (const { key, written, text } of cases) {
+      expect(matchProductType(text, written), text).toBe(key);
+    }
+  });
+
+  it.each([
+    ['sleeping-bag under 1000', 'sleeping-bag'],
+    ['Sleeping-Bag in blue', 'sleeping-bag'],
+    ['Head-torches please', 'headlamp'],
+    ['back-pack under 1000', 'backpack'],
+    ['uyku-tulumu var mı?', 'sleeping-bag'],
+    ['kafa-lambası', 'headlamp'],
+    ['kamp-matı', 'sleeping-pad'],
+    ['back-packing tents', 'tent'],
+    ['four-season tent', 'tent'],
+    ['2-person tent', 'tent'],
+  ])('%s → %s', (message, expected) => {
+    expect(matchProductType(fold(message), detectLanguage(message))).toBe(expected);
+  });
+});
+
+describe('ScriptedModel: a product name written with a hyphen (ADR-0115)', () => {
+  const { catalog } = loadShopData();
+  const tents = {
+    productType: 'tent',
+    filters: {},
+    products: catalog.filter((p) => p.type === 'tent'),
+  };
+
+  it('reads the product, not the search before', async () => {
+    expect(await read('sleeping-bag under 1000', tents)).toEqual({
+      route: 'product-search',
+      language: 'en',
+      productType: 'sleeping-bag',
+      filters: { priceMax: 1000 },
+    });
+    expect(await read('uyku-tulumu var mı?', tents)).toEqual({
+      route: 'product-search',
+      language: 'tr',
+      productType: 'sleeping-bag',
+      filters: {},
+    });
+  });
+
+  it('reads "back" before a hyphenated product as black', async () => {
+    // yokla's typo of "Black back-pack" (ADR-0113).
+    expect(await read('Back back-pack')).toMatchObject({
+      route: 'product-search',
+      productType: 'backpack',
+      filters: { color: 'black' },
+    });
+    expect(await read('Back sleeping-bag')).toMatchObject({
+      route: 'product-search',
+      productType: 'sleeping-bag',
+      filters: { color: 'black' },
+    });
+  });
+
+  it('reads the hyphen as written in a request for a person', async () => {
+    expect(await read('customer-service please')).toEqual({ route: 'fallback', language: 'en' });
+    expect(await read('müşteri-hizmetleri')).toEqual({ route: 'fallback', language: 'tr' });
+    expect(await read('customer service please')).toEqual({ route: 'handoff', language: 'en' });
   });
 });
