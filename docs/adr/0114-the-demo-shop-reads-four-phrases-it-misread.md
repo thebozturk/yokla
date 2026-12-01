@@ -1,6 +1,6 @@
 # 0114. The demo-shop reads four phrases it misread
 
-Status: Proposed · Date: 2026-12-01
+Status: Accepted · Date: 2026-12-01
 
 ## Context
 
