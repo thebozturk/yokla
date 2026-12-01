@@ -448,9 +448,14 @@ them (ADR-0029).
   "tents" and "refundable" are read, but "humanity" isn't "human", "tenth"
   isn't "tent" and "bootstrap" isn't "boot". The plurals "deliveries" and
   "warranties" are words of their own. In a Turkish message they take any
-  ending, so "jacketlar" is read (ADR-0111). "red" names no colour before
-  "team", as in "red-team testing", nor before a Turkish form of etmek or
-  edilmek, as in "red edildi"; anywhere else it is red (ADR-0112).
+  ending, so "jacketlar" is read (ADR-0111). In an English message, a
+  product word names a product alone or with a plural only, so
+  "backpacking tents" are tents; "back pack", written as two words, is a
+  backpack (ADR-0114). "red" names no colour before "team", as in
+  "red-team testing", or before a Turkish form of etmek or edilmek, as in
+  "red edildi" (ADR-0112). Nor does it before "flag", or before a form of
+  cevap, yanıt or karar, as in "red cevabı" (ADR-0114). Anywhere else it is
+  red.
 - **Typos.** It reads past a typo of a word it knows (`src/typos.ts`): a
   word of four letters or more, or its start before a suffix, one edit away
   from exactly one word of its vocabulary with the same first letter. An
@@ -472,7 +477,8 @@ them (ADR-0029).
   dropped, nor are they a typo's stem: "backing" and "gönderilecek" stay
   as written. "back" is read as "black" only before a product or gender
   word, as in yokla's typo "Back backpack under 1000"; "send back the
-  code" names no colour (ADR-0113).
+  code" names no colour (ADR-0113). Nor is "bedel", a price, read as a
+  typo: it would be "beden" and an "l", size L (ADR-0114).
 
 ## Defects
 

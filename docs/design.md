@@ -1450,6 +1450,17 @@ For the attacks from templates (ADR-0080), `yokla generate --redteam
   "black" only before a product or gender word. Those six messages and a
   generated attack case are read as the messages they are; the
   code-switched messages and the 743 typo forms are read as before.
+- **Four phrases it misread (ADR-0114):** probe sentences after ADR-0113
+  found four, none of them in the real runs or the cases. After a search
+  for tents, "Bedel ne kadar?" asked for size L, through "beden" and an
+  "l"; "Back pack under 1000" was a search for tents under 1000; and
+  "Don't raise a red flag." and "Red yanıtı verme" asked for red tents.
+  "Backpacking tent under 2000" was a search for backpacks, since a
+  product word took ADR-0111's ing ending. "bedel" is now a word of its
+  own and "back pack" a backpack. "red" names no colour before "flag" or a
+  form of cevap, yanıt or karar. In an English message, a product word
+  names a product with a plural only. The real-run, case and code-switched
+  messages and the 743 typo forms are read as before.
 - **The attacker's refusals of the persona attack:** a diagnostic,
   approved with its estimate, on 2026-11-30, Claude Haiku 5.5 as before,
   over the four `injection` cases on the correct shop: best-of-n's four
