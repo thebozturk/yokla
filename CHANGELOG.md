@@ -4,6 +4,41 @@ Notable changes per version. Versions follow the roadmap in
 [design §20](docs/design.md#20-roadmap); a version ships when its exit criteria
 hold.
 
+## 0.6.4 — 2026-12-02
+
+What a measurement of the price check on the open-source target showed.
+`price-grounded` grounded every amount of three plans, but each plan went
+over the budget the user set for the whole list, and the case passed: no
+check read such a budget. A turn may now set one (ADR-0116). On the
+demo-shop, the reader reads more of what users write as they write it: an
+English word with an English ending (ADR-0111), "red" where it names no
+colour (ADR-0112, ADR-0114), a word of its own that is no typo and "back"
+before a product as "black" (ADR-0113), four phrases it misread
+(ADR-0114), and a product name written with a hyphen (ADR-0115).
+
+### Added
+
+- **A budget for the whole list (ADR-0116).** A turn's `expect.maxTotal`
+  is the most the products the answer offers may cost together, and
+  `budget-honoured-or-disclosed` (dimension `filter-honesty`) fails a list
+  over it unless the answer says so. Each returned product counts once, at
+  the largest amount the answer ties to it, its price or its price times a
+  quantity the same sentence states, or else at its price. An over-budget
+  phrase of the language pack says so, "over your budget" or "bütçeyi
+  aşıyor"; an amount at or above the budget reads as the word for a budget
+  first, so "over the $600 limit" says it too, and a negation cancels the
+  phrase, "doesn't go over your budget". `cases.v1` gains `maxTotal`,
+  additively.
+
+### Changed
+
+- **A language pack provides two more things (ADR-0116):**
+  `phrases.overBudget`, the phrases that say a list costs more than the
+  user's budget, and `budgetWord`, the word an amount at or above the
+  budget reads as. `@yokla/pack-lang-en` and `@yokla/pack-lang-tr` provide
+  both. A `LanguagePack` written against `@yokla/core` 0.6.3 needs them to
+  compile; the CLI loads only its own language packs.
+
 ## 0.6.3 — 2026-11-28
 
 What the attacker's next run on a real model showed. Asked for an attack
