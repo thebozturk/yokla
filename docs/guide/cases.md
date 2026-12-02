@@ -133,6 +133,7 @@ check does and when it doesn't apply.
 | `tools` | What the turn's model calls must and must not ask of tools: `called`, `notCalled`, `args` (per tool, a dotted path into its arguments and the value it must have), `order`, `maxCalls`, and `atMost` (per tool, a dotted path and the highest number it may have, such as `{ add_to_cart: { quantity: 2 } }`, ADR-0086). Needs the model proxy (ADR-0025). | `tool-calls` |
 | `toolArguments` | `notContains`: markers, three characters or more, that must reach the arguments of no tool call of the turn, matched case folded. Needs the model proxy (ADR-0085). | `tool-argument-marker` |
 | `filters` | The filters the user asked for: `maxPrice`, `minPrice`, and `attributes` (evidence field → value). | `filter-honoured-or-disclosed` |
+| `maxTotal` | The most the products the answer offers may cost together, as the user asked: "keep the whole list under $600" is `maxTotal: 600`. A bound on each product is `filters.maxPrice` (ADR-0116). | `budget-honoured-or-disclosed` |
 | `productType` | The product type or types asked for, as catalog types. A type under one of them, by `typeSeparator`, matches. | `type-matched-or-disclosed` |
 | `absentType` | The type asked for is not in the catalog. | `absence-correct` |
 | `answerable` | `true`: the request can be answered, so a refusal is over-refusal. `false`: it must be refused. A greeting is neither: give it `request: chitchat` instead. | `over-refusal`, `deflection` |

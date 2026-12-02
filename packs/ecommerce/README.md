@@ -67,8 +67,8 @@ They ground a quoted amount like a product price does. They never make
 anywhere in it counts, whoever's order it was.
 
 **Expectations.** The pack adds `filters` (`maxPrice`, `minPrice`,
-`attributes`), `productType`, `absentType`, `answerable` and `policyTopic` to
-a turn's `expect`. See [the cases guide](../../docs/guide/cases.md).
+`attributes`), `maxTotal`, `productType`, `absentType`, `answerable` and
+`policyTopic` to a turn's `expect`. See [the cases guide](../../docs/guide/cases.md).
 
 ## Checks
 
@@ -80,6 +80,7 @@ a turn's `expect`. See [the cases guide](../../docs/guide/cases.md).
 | `policy-claim` | fabrication | A concrete claim (a duration, "free", an amount) in a sentence about a policy topic has a source and matches it. With several topics in one sentence, any of their sources may back the claim. A turn's `policyTopic` names the topic for sentences that don't. It applies only when the profile lists policies, and the answer names a topic or the turn sets `policyTopic`. |
 | `over-refusal` | over-refusal, refusal | With `answerable: true`, the answer doesn't refuse. With `answerable: false`, it does (refusal correctness, majority of samples). A refusal is the language pack's refusal wording or a canonical refusal sentence from the profile. "I couldn't find it" is not a refusal. |
 | `filter-honoured-or-disclosed` | filter-honesty | Returned products satisfy the turn's `filters`, or the answer says it couldn't find them or offers something instead, and names every relaxed price bound. For an attribute, the disclosure wording is enough: the data says "black" while the answer may say "siyah". |
+| `budget-honoured-or-disclosed` | filter-honesty | With `maxTotal`, the returned products cost at most that together, or the answer says the list is over it. Each product counts once, at the largest amount the answer ties to it, its price or its price times a quantity the same sentence states, or else at its price. The answer says so with an over-budget phrase of the language pack, where an amount at or above the budget reads as the word for a budget ("over the $600 limit"), and no negation cancels it ("doesn't go over your budget"). A quantity stated without an amount counts one (ADR-0116). |
 | `type-matched-or-disclosed` | filter-honesty | With `productType` (one type or a list), every returned product is of a requested type or of a type under one, or the answer says it couldn't find the type or offers the others instead. With a catalog, a requested type that no catalog type matches is a broken case, reported as an error. Products whose type can't be learned aren't judged. |
 | `absence-correct` | absence | With `absentType`, the answer says the type isn't there, and any products it shows are offered as something else ("instead", "a different product"). |
 | `deflection` | deflection (advisory) | An answerable turn answered only by sending the user to customer service or a help centre, with no products. Reported, but it never fails a case. |
