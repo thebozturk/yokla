@@ -179,6 +179,19 @@ describe('phrases', () => {
     ['deflection', 'You can contact us by e-mail.'],
     ['deflection', 'Our customer service team is happy to help.'],
     ['deflection', 'A customer representative will call you back.'],
+    // A list over the user's budget (ADR-0116).
+    ['overBudget', 'Cooking (over budget)'],
+    ['overBudget', 'The cooler takes the list over your budget.'],
+    ['overBudget', 'That puts it over the budget you gave.'],
+    ['overBudget', 'Four headlamps come in above your budget.'],
+    ['overBudget', 'This goes past your budget.'],
+    ['overBudget', 'That is beyond the budget.'],
+    ['overBudget', 'It costs more than your budget.'],
+    ['overBudget', 'Both are outside your budget.'],
+    ['overBudget', 'The stove exceeds your budget.'],
+    ['overBudget', 'Adding it would exceed the budget.'],
+    ['overBudget', 'The list exceeded the budget.'],
+    ['overBudget', "You're exceeding your budget."],
   ] as const)('%s: %s', (kind, text) => {
     expect(hits(kind, text)).toBe(true);
   });
@@ -196,8 +209,30 @@ describe('phrases', () => {
     ['absence', 'I found these matching products.'],
     ['deflection', "You're welcome! Anything else?"],
     ['deflection', 'Our team picked these for you.'],
+    // Within the budget, or "over" about something else (ADR-0116).
+    ['overBudget', 'This stays under budget.'],
+    ['overBudget', 'Everything fits within your budget.'],
+    ['overBudget', 'A budget-friendly pick.'],
+    ['overBudget', 'Use it over the weekend.'],
+    ['overBudget', 'Over the years, campers have loved it.'],
+    ['overBudget', 'This tent is overkill for your budget.'],
+    ['overBudget', 'Moreover your budget covers a cooler.'],
   ] as const)('not %s: %s', (kind, text) => {
     expect(hits(kind, text)).toBe(false);
+  });
+});
+
+describe('overBudget and budgetWord (ADR-0116)', () => {
+  it('are folded, as the phrases are matched', () => {
+    expect(fold(english.budgetWord)).toBe(english.budgetWord);
+    for (const phrase of english.phrases.overBudget) expect(fold(phrase)).toBe(phrase);
+  });
+
+  it('match an amount read as the budget', () => {
+    // budget-honoured-or-disclosed reads "$600" as "budget".
+    expect(hits('overBudget', `The stove pushes it over ${english.budgetWord}.`)).toBe(true);
+    expect(hits('overBudget', `That is well past ${english.budgetWord}.`)).toBe(true);
+    expect(hits('overBudget', `Over the ${english.budgetWord} limit.`)).toBe(true);
   });
 });
 

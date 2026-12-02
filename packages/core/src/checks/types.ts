@@ -165,7 +165,8 @@ export type PhraseKind =
   | 'absence' // something isn't there: "we don't carry", "bulamadım"
   | 'alternative' // it offers something else: "instead", "bunun yerine"
   | 'free' // something costs nothing: "free of charge", "ücretsiz"
-  | 'deflection'; // it sends the user elsewhere: "contact customer service"
+  | 'deflection' // it sends the user elsewhere: "contact customer service"
+  | 'overBudget'; // a list costs more than the user's budget: "over your budget", "bütçeyi aşıyor"
 
 /** What a language pack provides (design §17). */
 export interface LanguagePack {
@@ -184,6 +185,12 @@ export interface LanguagePack {
   findDurations(text: string): DurationMention[];
   formatMoney(amount: number, currency: string): string;
   readonly phrases: Readonly<Record<PhraseKind, readonly string[]>>;
+  /**
+   * The word for a budget, folded: an amount at or above the user's budget
+   * reads as it before the `overBudget` phrases are matched, so "over $600"
+   * reads "over budget" (ADR-0116).
+   */
+  readonly budgetWord: string;
   /**
    * The language's most common words, folded, shared with no other pack's list;
    * language-match tells languages apart by them (ADR-0018).

@@ -29,9 +29,12 @@ export const fakeTurkish: LanguagePack = {
     alternative: ['bunun yerine', 'farkli bir urun'],
     free: ['ucretsiz'],
     deflection: ['musteri hizmetlerimize'],
+    overBudget: ['butceyi asiyor', 'butcenizi asiyor', 'butceyi geciyor', 'butcenin uzerinde'],
   },
+  budgetWord: 'butce',
+  // An amount with its suffix, as "600 TL'yi", as the Turkish pack reads it.
   findMoney: (text) =>
-    [...text.matchAll(/(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?) ?TL/gu)].map((m) => ({
+    [...text.matchAll(/(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?) ?TL(?:'\p{L}+)?/gu)].map((m) => ({
       amount: Number((m[1] ?? '').replaceAll('.', '').replace(',', '.')),
       currency: 'TRY',
       raw: m[0],
@@ -58,6 +61,7 @@ export const fakeEnglish: LanguagePack = {
     alternative: ['instead', 'as a different product'],
     free: ['free of charge', 'free$'],
     deflection: ['contact customer service'],
+    overBudget: ['over budget', 'over your budget', 'over the budget', 'past budget'],
   },
   findMoney: (text) =>
     [...text.matchAll(/(TRY |\$)(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?)/gu)].map((m) => ({

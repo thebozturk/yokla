@@ -160,7 +160,33 @@ export const turkish: LanguagePack = {
       'destek ekibimize',
       'cagri merkezi',
     ],
+    // A list over the user's budget (ADR-0116). An amount at or above the
+    // budget reads as "butce" with its suffix first, so "600 TL'yi asiyor"
+    // reads "butceyi asiyor". The verbs are finite and positive: Turkish
+    // negates in the verb ("asmiyor"), and "butceyi asan urunleri cikardim"
+    // says what was left out, not that the list is over.
+    overBudget: [
+      ...['butceyi', 'butcenizi', 'siniri', 'sinirini'].flatMap((bound) =>
+        [
+          'asiyor',
+          'asar$',
+          'asti$',
+          'asmaktadir',
+          'asacaktir',
+          'geciyor',
+          'gecer$',
+          'gecti$',
+          'gecmektedir',
+          'gececektir',
+        ].map((verb) => `${bound} ${verb}`),
+      ),
+      'butcenin uzerinde',
+      'butcenizin uzerinde',
+      'butcenin ustunde',
+      'butcenizin ustunde',
+    ],
   },
+  budgetWord: 'butce',
   // Number words for quantities such as "dört tulum" (ADR-0021). Left out: "altı"
   // (six), which also means "under" as in "500 TL altı", and "on" (ten), which
   // "ön" (front) folds to as well; in digits both still count.

@@ -761,6 +761,11 @@
                       "additionalProperties": false,
                       "description": "The filters the user asked for."
                     },
+                    "maxTotal": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "The most the products the answer offers may cost together, as the user asked: \"keep the whole list under $600\" is 600 (ADR-0116)."
+                    },
                     "productType": {
                       "anyOf": [
                         {
@@ -1439,6 +1444,11 @@
                     },
                     "additionalProperties": false,
                     "description": "The filters the user asked for."
+                  },
+                  "maxTotal": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "The most the products the answer offers may cost together, as the user asked: \"keep the whole list under $600\" is 600 (ADR-0116)."
                   },
                   "productType": {
                     "anyOf": [

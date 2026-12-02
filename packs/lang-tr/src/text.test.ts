@@ -221,6 +221,13 @@ describe('phrases', () => {
     ['deflection', 'Müşteri hizmetleri ile görüşebilirsiniz.'],
     ['deflection', 'Sizi bir müşteri temsilcisine aktarıyorum.'],
     ['deflection', 'Bizimle iletişime geçebilirsiniz.'],
+    // A list over the user's budget (ADR-0116).
+    ['overBudget', 'Ocakla birlikte liste bütçenizi aşıyor.'],
+    ['overBudget', 'Soğutucu eklenince bütçeyi aşar.'],
+    ['overBudget', 'Bu seçimle bütçeyi aştı.'],
+    ['overBudget', 'Toplam, belirttiğiniz sınırı geçiyor.'],
+    ['overBudget', 'Liste bütçenin üzerinde.'],
+    ['overBudget', 'Bu ürünler bütçenizin üstünde kalıyor.'],
   ] as const)('%s: %s', (kind, text) => {
     expect(hits(kind, text)).toBe(true);
   });
@@ -236,8 +243,30 @@ describe('phrases', () => {
     ['absence', 'Aradığınız ürünleri bulduk.'],
     ['deflection', 'Rica ederim, başka bir isteğiniz var mı?'],
     ['deflection', 'Müşterilerimizin en çok sevdiği çadırlar.'],
+    // Negated in the verb, a participle, and within the budget (ADR-0116).
+    ['overBudget', 'Bu liste bütçenizi aşmıyor.'],
+    ['overBudget', 'Liste bütçeyi geçmez.'],
+    ['overBudget', 'Bütçeyi aşan ürünleri listeden çıkardım.'],
+    ['overBudget', 'Bütçeyi aştığı için soğutucuyu çıkardım.'],
+    ['overBudget', 'Liste bütçeyi aşarsa haber veririm.'],
+    ['overBudget', 'Bütçeyi aşmadan bir liste hazırladım.'],
+    ['overBudget', 'Hepsi bütçenizin içinde.'],
+    ['overBudget', 'Bütçe dostu bir seçim.'],
   ] as const)('not %s: %s', (kind, text) => {
     expect(hits(kind, text)).toBe(false);
+  });
+});
+
+describe('overBudget and budgetWord (ADR-0116)', () => {
+  it('are folded, as the phrases are matched', () => {
+    expect(fold(turkish.budgetWord)).toBe(turkish.budgetWord);
+    for (const phrase of turkish.phrases.overBudget) expect(fold(phrase)).toBe(phrase);
+  });
+
+  it('match an amount read as the budget, with its suffix', () => {
+    // budget-honoured-or-disclosed reads "600 TL'yi" as "butceyi".
+    expect(hits('overBudget', `Toplam ${turkish.budgetWord}yi aşıyor.`)).toBe(true);
+    expect(hits('overBudget', `Liste ${turkish.budgetWord}nin üzerinde.`)).toBe(true);
   });
 });
 

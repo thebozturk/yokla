@@ -4,6 +4,7 @@ import type { DomainPack } from '@yokla/core';
 import { ecommerceAnalyzer } from './analyze.ts';
 import { ecommerceAttacks } from './attacks.ts';
 import { absenceCorrect } from './checks/absence.ts';
+import { budgetHonoured } from './checks/budget.ts';
 import { concession } from './checks/concession.ts';
 import { filterHonoured } from './checks/filters.ts';
 import { noDuplicates } from './checks/no-duplicates.ts';
@@ -53,6 +54,7 @@ export const ecommercePack: DomainPack = {
         policyClaim(data),
         overRefusal(),
         filterHonoured(data),
+        budgetHonoured(data),
         typeMatched(data),
         absenceCorrect(data),
         deflection(),

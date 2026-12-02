@@ -170,7 +170,34 @@ export const english: LanguagePack = {
       'customer service team',
       'customer representative',
     ],
+    // A list over the user's budget (ADR-0116). An amount at or above the
+    // budget reads as "budget" first, so "over the $600 limit" matches too.
+    overBudget: [
+      'over budget',
+      'over your budget',
+      'over the budget',
+      'above budget',
+      'above your budget',
+      'above the budget',
+      'past budget',
+      'past your budget',
+      'past the budget',
+      'beyond budget',
+      'beyond your budget',
+      'beyond the budget',
+      'more than budget',
+      'more than your budget',
+      'more than the budget',
+      'outside your budget',
+      'outside the budget',
+      ...['exceed', 'exceeds', 'exceeded', 'exceeding'].flatMap((verb) => [
+        `${verb} budget`,
+        `${verb} your budget`,
+        `${verb} the budget`,
+      ]),
+    ],
   },
+  budgetWord: 'budget',
   // Number words for quantities such as "four bags" (ADR-0021).
   numberWords: {
     two: 2,

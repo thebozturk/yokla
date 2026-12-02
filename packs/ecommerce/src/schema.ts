@@ -177,6 +177,10 @@ export const ecommerceExpectations = {
         .meta({ description: 'Evidence field name → required value.' }),
     })
     .meta({ description: 'The filters the user asked for.' }),
+  maxTotal: z.number().nonnegative().meta({
+    description:
+      'The most the products the answer offers may cost together, as the user asked: "keep the whole list under $600" is 600 (ADR-0116).',
+  }),
   productType: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]).meta({
     description:
       'The product type(s) the user asked for, as catalog types. A product of a type under one of them (by typeSeparator) matches.',

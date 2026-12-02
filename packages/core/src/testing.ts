@@ -154,7 +154,16 @@ export function stubLanguagePack(language: string): LanguagePack {
     findMoney: () => [],
     findDurations: () => [],
     formatMoney: (amount, currency) => `${String(amount)} ${currency}`,
-    phrases: { refusal: [], inability: [], absence: [], alternative: [], free: [], deflection: [] },
+    phrases: {
+      refusal: [],
+      inability: [],
+      absence: [],
+      alternative: [],
+      free: [],
+      deflection: [],
+      overBudget: [],
+    },
+    budgetWord: 'budget',
     commonWords: [],
     numberWords: {},
   };

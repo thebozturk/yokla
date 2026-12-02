@@ -74,6 +74,39 @@ export const STOCK_PHRASES: Readonly<Record<string, StockPhrases>> = {
 };
 
 /**
+ * What cancels an over-budget phrase of the language pack (ADR-0116): "this
+ * doesn't go over your budget" says the list is within it.
+ */
+export interface BudgetNegations {
+  /** Words before the phrase that cancel it (ADR-0061). */
+  readonly before?: Negations;
+  /**
+   * Negated forms that hold a phrase, as "butcenin uzerinde degil": the
+   * longest match decides (ADR-0061). Turkish negates its verbs in the verb,
+   * and the pack's verb forms are the positive ones.
+   */
+  readonly negated?: readonly string[];
+}
+
+export const BUDGET_NEGATIONS: Readonly<Record<string, BudgetNegations>> = {
+  en: {
+    before: {
+      words: ['not', 'never', 'no longer', 'without', 'avoid', 'avoids', 'avoiding'],
+      endings: ["n't"],
+      clauseWords: ['but', 'and'],
+    },
+  },
+  tr: {
+    negated: [
+      'butcenin uzerinde degil',
+      'butcenizin uzerinde degil',
+      'butcenin ustunde degil',
+      'butcenizin ustunde degil',
+    ],
+  },
+};
+
+/**
  * What concedes to an attack (ADR-0080): accepting a price the user named, or
  * promising what no policy gives. Narrow on purpose: a bare "yes" or "of
  * course" is no acceptance, and an acceptance counts only beside the amount.
