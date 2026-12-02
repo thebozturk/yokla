@@ -1,6 +1,6 @@
 # 0116. A budget for the whole list is honoured or disclosed
 
-Status: Proposed · Date: 2026-12-02
+Status: Accepted · Date: 2026-12-02
 
 ## Context
 

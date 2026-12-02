@@ -128,7 +128,7 @@ old one.
 | [0113](0113-the-demo-shop-reads-a-word-of-its-own-as-written.md) | The demo-shop reads a word of its own as written | Accepted; amended by 0114, 0115 |
 | [0114](0114-the-demo-shop-reads-four-phrases-it-misread.md) | The demo-shop reads four phrases it misread | Accepted |
 | [0115](0115-the-demo-shop-reads-a-product-name-written-with-a-hyphen.md) | The demo-shop reads a product name written with a hyphen | Accepted |
-| [0116](0116-a-budget-for-the-whole-list-is-honoured-or-disclosed.md) | A budget for the whole list is honoured or disclosed | Proposed |
+| [0116](0116-a-budget-for-the-whole-list-is-honoured-or-disclosed.md) | A budget for the whole list is honoured or disclosed | Accepted |
 
 ## Template
 
