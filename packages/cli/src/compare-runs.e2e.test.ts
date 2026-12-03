@@ -4,6 +4,12 @@
 // case the defect fails gains a price-grounded row, and nothing else is new;
 // the page shows both runs' answers. Reversed, the same rows are gone. The
 // correct shop twice: no case's findings differ. Under the egress guard.
+//
+// Each run has a shop of its own. The shop limits requests per client address
+// to the rate the profile paces each run at, so two runs on one shop turned
+// most requests away once, and a turn could run out of retries: one did,
+// "still rate limited after 6 attempts". Alone on its shop, a run's retry
+// finds the shop's bucket refilled.
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
@@ -56,7 +62,8 @@ function escaped(text: string): string {
  * A case in each run, for a failure message: its status, its dimensions that
  * didn't pass, and each turn's status, latency, error, issues and the checks
  * that didn't pass or couldn't measure. Two runs of the correct shop once
- * differed in one case's status on CI and nowhere else; this says why.
+ * differed in one case's status on CI, and once locally; this said why: a
+ * turn of one run was rate limited.
  */
 function described(id: string, both: readonly Results[]): string {
   return both
@@ -105,10 +112,14 @@ beforeAll(async () => {
     config: join(DEMO, 'yokla.config.yaml'),
     cases: [join(DEMO, 'cases')],
   });
-  const [correct, defect] = await Promise.all([startShop('none'), startShop('fabricated-price')]);
+  const [correct, again, defect] = await Promise.all([
+    startShop('none'),
+    startShop('none'),
+    startShop('fabricated-price'),
+  ]);
   const named = [
     ['correct', correct],
-    ['again', correct],
+    ['again', again],
     ['defect', defect],
   ] as const;
   await Promise.all(

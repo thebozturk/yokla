@@ -2,7 +2,9 @@
 // through the API, from its files and from objects, and through yokla run,
 // against the correct shop and against one with a defect. Every case has the
 // same status each way, and the gate gives the same verdict, as yokla gate's
-// exit code says. The runs go under the egress guard (ADR-0003).
+// exit code says. The runs go under the egress guard (ADR-0003). Each way runs
+// against a shop of its own: the shop limits requests per client address, and
+// runs sharing one turned most requests away once (see compare-runs.e2e).
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
@@ -68,20 +70,24 @@ interface Way {
 
 const EXIT_CODES: Readonly<Record<string, number>> = { pass: 0, broken: 1, unjudgeable: 2 };
 
-/** The cases' statuses and the gate's verdict, run each way against one shop. */
+/** The cases' statuses and the gate's verdict, run each way against a shop with the defect. */
 const ways = new Map<string, Readonly<Record<'cli' | 'files' | 'objects', Way>>>();
 
 const statusesOf = (results: Results) => results.cases.map((c) => [c.id, c.status] as const);
 
 async function runEachWay(defect: string): Promise<void> {
-  const url = `${await startShop(defect)}/v1/chat`;
+  const [cliShop, filesShop, objectsShop] = await Promise.all([
+    startShop(defect),
+    startShop(defect),
+    startShop(defect),
+  ]);
   const dir = mkdtempSync(join(tmpdir(), `yokla-library-${defect}-`));
   const out = join(dir, 'results.json');
   const silent = { out: () => undefined, err: () => undefined };
   const [cli, files, objects] = await Promise.all([
     (async (): Promise<Way> => {
       const args = ['--profile', PROFILE, '--config', CONFIG, '--cases', CASES];
-      await main(['run', ...args, '--target-url', url, '--out', out], silent);
+      await main(['run', ...args, '--target-url', `${cliShop}/v1/chat`, '--out', out], silent);
       const code = await main(['gate', '--results', out, '--config', CONFIG], silent);
       const verdict = Object.keys(EXIT_CODES).find((key) => EXIT_CODES[key] === code) ?? '?';
       return {
@@ -91,7 +97,7 @@ async function runEachWay(defect: string): Promise<void> {
     })(),
     (async (): Promise<Way> => {
       const project = await loadProject({ profile: PROFILE, config: CONFIG, cases: [CASES] });
-      const { results } = await run(project, { targetUrl: url });
+      const { results } = await run(project, { targetUrl: `${filesShop}/v1/chat` });
       return {
         statuses: statusesOf(results),
         verdict: gate(results, { config: project.config }).verdict,
@@ -104,7 +110,7 @@ async function runEachWay(defect: string): Promise<void> {
         config: objectOf(CONFIG),
         dir: DEMO,
       });
-      const { results } = await run(project, { targetUrl: url });
+      const { results } = await run(project, { targetUrl: `${objectsShop}/v1/chat` });
       return {
         statuses: statusesOf(results),
         verdict: gate(results, { config: project.config }).verdict,
