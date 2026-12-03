@@ -12,6 +12,7 @@ import {
   OUT_OF_SCOPE_TERMS,
   POLICY_TOPICS,
   PRODUCT_TYPES,
+  SPLIT_NAMES,
   type Terms,
 } from './vocabulary.ts';
 
@@ -64,7 +65,8 @@ describe('longestTerm: a word in its own language (ADR-0107)', () => {
     },
   );
 
-  it.each(ENGLISH.filter((term) => term.length >= 4))(
+  // A split name takes an English ending only (ADR-0117).
+  it.each(ENGLISH.filter((term) => term.length >= 4 && !SPLIT_NAMES.has(term)))(
     'reads the English "%s" with any suffix in a Turkish message',
     (term) => {
       for (const suffix of ['', 'ing', 'ss', 'lar', 'ity']) {
@@ -147,14 +149,15 @@ describe('longestProductTerm: a product word with a plural only (ADR-0114)', () 
     },
   );
 
-  it.each(PRODUCTS.flatMap((terms) => terms.en).filter((term) => term.length >= 4))(
-    'reads the English "%s" with any suffix in a Turkish message, as before',
-    (term) => {
-      for (const suffix of ['', 'ing', 'ed', 'lar']) {
-        expect(names(`a ${term}${suffix} b`, term, 'tr'), suffix).toBe(true);
-      }
-    },
-  );
+  it.each(
+    PRODUCTS.flatMap((terms) => terms.en).filter(
+      (term) => term.length >= 4 && !SPLIT_NAMES.has(term),
+    ),
+  )('reads the English "%s" with any suffix in a Turkish message, as before', (term) => {
+    for (const suffix of ['', 'ing', 'ed', 'lar']) {
+      expect(names(`a ${term}${suffix} b`, term, 'tr'), suffix).toBe(true);
+    }
+  });
 
   it.each(PRODUCTS)('reads every other word of a product as longestTerm does', (terms) => {
     for (const written of ['tr', 'en'] as const) {
@@ -175,5 +178,54 @@ describe('longestProductTerm: a product word with a plural only (ADR-0114)', () 
     expect(longestProductTerm('back packs', terms, 'en')).toBe(9);
     expect(longestProductTerm('backpacks and tents', terms, 'en')).toBe(8);
     expect(longestProductTerm('backpacking', terms, 'en')).toBe(0);
+  });
+});
+
+describe('SPLIT_NAMES: a one-word product name written as two (ADR-0117)', () => {
+  it('holds each two-word English product word whose words, joined, are a word of its product', () => {
+    expect([...SPLIT_NAMES].toSorted()).toEqual([
+      'back pack',
+      'day pack',
+      'foot wear',
+      'head lamp',
+      'ruck sack',
+      'wind breaker',
+    ]);
+    for (const terms of PRODUCTS) {
+      for (const term of terms.en.filter((word) => word.includes(' '))) {
+        // The other way: "sleeping bag" and "water bottle" are none.
+        expect(SPLIT_NAMES.has(term), term).toBe(terms.en.includes(term.replaceAll(' ', '')));
+      }
+    }
+  });
+
+  it.each([...SPLIT_NAMES])(
+    'reads "%s" alone or with a plural only, in a message of either language',
+    (term) => {
+      for (const written of ['tr', 'en'] as const) {
+        for (const ending of ['', 's', 'es', "'s", "'ler", '’ler']) {
+          expect(names(`a ${term}${ending} b`, term, written), `${ending} (${written})`).toBe(true);
+        }
+        for (const ending of ['ing', 'ed', 'ages', 'lar', 'ler']) {
+          expect(names(`a ${term}${ending} b`, term, written), `${ending} (${written})`).toBe(
+            false,
+          );
+        }
+      }
+    },
+  );
+
+  it('reads a split name as an English message does where the product is not read', () => {
+    // After "back" (ADR-0113), an English word takes the endings of ADR-0111.
+    const terms: Terms = { tr: [], en: ['back pack'] };
+    expect(longestTerm('back packing', terms, 'tr')).toBe(9);
+    expect(longestTerm('back packages', terms, 'tr')).toBe(0);
+  });
+
+  it('reads a word of one word with any suffix in a Turkish message, as before', () => {
+    const terms: Terms = { tr: [], en: ['backpack', 'back pack', 'jacket'] };
+    expect(longestProductTerm('backpackler', terms, 'tr')).toBe(8);
+    expect(longestProductTerm('jacketlar', terms, 'tr')).toBe(6);
+    expect(longestProductTerm('back packler', terms, 'tr')).toBe(0);
   });
 });

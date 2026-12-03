@@ -31,26 +31,30 @@ export const PRODUCT_TYPES: readonly TypeVocabulary[] = [
   {
     key: 'backpack',
     names: { tr: 'sırt çantası', en: 'backpacks' },
-    // "back pack", written as two words, is a backpack too (ADR-0114).
-    terms: { tr: ['sirt canta', 'canta'], en: ['backpack', 'back pack', 'rucksack', 'daypack'] },
+    // A one-word name written as two words, "back pack", is a backpack too
+    // (ADR-0114, ADR-0117); so are "day pack" and "ruck sack".
+    terms: {
+      tr: ['sirt canta', 'canta'],
+      en: ['backpack', 'back pack', 'rucksack', 'ruck sack', 'daypack', 'day pack'],
+    },
   },
   {
     key: 'jacket',
     names: { tr: 'mont ve ceket', en: 'jackets' },
     terms: {
       tr: ['mont', 'ceket', 'yagmurluk', 'ruzgarlik'],
-      en: ['jacket', 'coat', 'windbreaker'],
+      en: ['jacket', 'coat', 'windbreaker', 'wind breaker'],
     },
   },
   {
     key: 'footwear',
     names: { tr: 'ayakkabı ve bot', en: 'shoes and boots' },
-    terms: { tr: ['ayakkabi', 'bot'], en: ['shoe', 'boot', 'footwear'] },
+    terms: { tr: ['ayakkabi', 'bot'], en: ['shoe', 'boot', 'footwear', 'foot wear'] },
   },
   {
     key: 'headlamp',
     names: { tr: 'kafa lambası', en: 'headlamps' },
-    terms: { tr: ['kafa lamba'], en: ['headlamp', 'head torch'] },
+    terms: { tr: ['kafa lamba'], en: ['headlamp', 'head lamp', 'head torch'] },
   },
   {
     key: 'water-bottle',
@@ -241,6 +245,19 @@ export function longestMatch(text: string, terms: readonly string[], ending = ''
 export const ENGLISH_TOO: readonly string[] = ['bot', 'bay'];
 
 /**
+ * The product names of one word written as two, folded (ADR-0117): an
+ * English product word of two words that, joined, are a word of the same
+ * product, as "head lamp" and "headlamp". "sleeping bag" is none. In a
+ * message of either language they are read as in an English one, so "Send
+ * back packages", read as Turkish, names no backpack.
+ */
+export const SPLIT_NAMES: ReadonlySet<string> = new Set(
+  [...PRODUCT_TYPES, ...ABSENT_TYPES].flatMap(({ terms }) =>
+    terms.en.filter((term) => term.includes(' ') && terms.en.includes(term.replaceAll(' ', ''))),
+  ),
+);
+
+/**
  * What may follow a Turkish word in an English message (ADR-0107): nothing,
  * an English plural, or the ending of a Turkish compound, as bilingual
  * shoppers write it: "monts", "uyku tulumu", "kafa lambasi". Then the word
@@ -283,6 +300,8 @@ const PRODUCT_ENGLISH = String.raw`(?<=([a-z]))\1?(?:e?s)?s?(?![a-z0-9])`;
  * (ADR-0111), and a Turkish word only those of IN_ENGLISH, so "months" isn't
  * "mont" and "grill" isn't "gri"; the words that are English too aren't read.
  * A shorter English word takes only the endings of SHORT_ENGLISH (ADR-0108).
+ * A split name takes only the endings of an English message in either
+ * language (ADR-0117).
  */
 export function longestTerm(text: string, terms: Terms, written: Language): number {
   return longestOf(text, terms, written, LONG_ENGLISH);
@@ -309,12 +328,14 @@ function longestOf(text: string, terms: Terms, written: Language, longEnglish: s
           IN_ENGLISH,
         );
   const short = terms.en.filter((term) => term.length < 4);
+  const split = terms.en.filter((term) => SPLIT_NAMES.has(term));
   const english = Math.max(
     longestMatch(
       text,
-      terms.en.filter((term) => !short.includes(term)),
+      terms.en.filter((term) => !short.includes(term) && !split.includes(term)),
       written === 'en' ? longEnglish : '',
     ),
+    longestMatch(text, split, longEnglish),
     longestMatch(text, short, SHORT_ENGLISH),
   );
   return Math.max(english, turkish);

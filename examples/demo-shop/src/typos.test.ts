@@ -302,6 +302,22 @@ describe('"bedel" and "back pack" (ADR-0114)', () => {
   });
 });
 
+describe('"back" before a one-word name written as two (ADR-0117)', () => {
+  it('reads "back" as black before a split name', () => {
+    expect(correctTypos('back head lamp', 'en')).toBe('black head lamp');
+    expect(correctTypos('back day packs', 'tr')).toBe('black day packs');
+    expect(correctTypos('back head-lamp', 'en')).toBe('black head-lamp');
+  });
+
+  it('reads a split name after "back" with the endings of an English message', () => {
+    // As "back backpacking" (ADR-0111, ADR-0113), in either language.
+    for (const written of ['tr', 'en'] as const) {
+      expect(correctTypos('back back packing', written), written).toBe('black back packing');
+      expect(correctTypos('send back packages', written), written).toBe('send back packages');
+    }
+  });
+});
+
 describe('"back" before a hyphenated product (ADR-0115)', () => {
   it('reads "back" as black when a hyphen joins the two words after it', () => {
     expect(correctTypos('back back-pack', 'en')).toBe('black back-pack');

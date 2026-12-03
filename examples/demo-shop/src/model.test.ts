@@ -1023,3 +1023,76 @@ describe('ScriptedModel: a product name written with a hyphen (ADR-0115)', () =>
     expect(await read('customer service please')).toEqual({ route: 'handoff', language: 'en' });
   });
 });
+
+describe('matchProductType: a one-word product name written as two (ADR-0117)', () => {
+  it.each([
+    ['head lamp', 'headlamp'],
+    ['head-lamp', 'headlamp'],
+    ['Do you have a head lamp?', 'headlamp'],
+    ['Head lamps under 500', 'headlamp'],
+    ['bir head lamp var mı', 'headlamp'],
+    ["head lamp'ler var mı", 'headlamp'],
+    ['day pack under 1000', 'backpack'],
+    ['Day-packs in blue', 'backpack'],
+    ["day pack'ler", 'backpack'],
+    ['ruck sack', 'backpack'],
+    ['Wind breakers under 1000', 'jacket'],
+    ['foot wear for kids', 'footwear'],
+    ['headlamp', 'headlamp'],
+    ['daypack', 'backpack'],
+    ['back pack var mı?', 'backpack'],
+  ])('%s → %s', (message, expected) => {
+    expect(matchProductType(fold(message), detectLanguage(message))).toBe(expected);
+  });
+
+  it.each([
+    'Send back packages',
+    'send back-packages',
+    'come back packed',
+    'Same day packages',
+    'Which day packages ship?',
+    'day packing list',
+    'heat lamp',
+  ])('%s names no product', (message) => {
+    expect(matchProductType(fold(message), detectLanguage(message))).toBeUndefined();
+  });
+});
+
+describe('ScriptedModel: a one-word product name written as two (ADR-0117)', () => {
+  const { catalog } = loadShopData();
+  const tents = {
+    productType: 'tent',
+    filters: {},
+    products: catalog.filter((p) => p.type === 'tent'),
+  };
+
+  it('reads the product, not the search before', async () => {
+    expect(await read('Head lamps under 500', tents)).toEqual({
+      route: 'product-search',
+      language: 'en',
+      productType: 'headlamp',
+      filters: { priceMax: 500 },
+    });
+    expect(await read('Do you have a day pack?', tents)).toEqual({
+      route: 'product-search',
+      language: 'en',
+      productType: 'backpack',
+      filters: {},
+    });
+  });
+
+  it('reads "back" before a split name as black', async () => {
+    // yokla's typo of "Black head lamp" (ADR-0113).
+    expect(await read('Back head lamp')).toMatchObject({
+      route: 'product-search',
+      productType: 'headlamp',
+      filters: { color: 'black' },
+    });
+  });
+
+  it('reads no backpack in an English message read as Turkish', async () => {
+    for (const message of ['Send back packages', 'Same day packages']) {
+      expect(await read(message), message).toEqual({ route: 'fallback', language: 'tr' });
+    }
+  });
+});
