@@ -1,6 +1,6 @@
 # 0117. The demo-shop reads a one-word product name written as two
 
-Status: Proposed · Date: 2026-12-03
+Status: Accepted · Date: 2026-12-03
 
 ## Context
 
@@ -54,6 +54,13 @@ suffix, and "bedenn" as "beden" and an "n". Neither reads a size.
 - **The shop's other English words keep ADR-0107's rule:** in a message
   read as Turkish they take any suffix, so "jacketlar" and "backpackler"
   are read.
+- *Clarified while building:* a split name is read as an English message
+  reads it, in a message of either language. Where the shop reads the
+  product, that is a plural only (ADR-0114). After "back", where the shop
+  asks whether a product word follows (ADR-0113), it takes the endings of
+  ADR-0111, as the shop's other English words do there: "back back
+  packing" reads "back" as black, as "back backpacking" does, and "send
+  back packages" leaves it.
 
 ### Measured before this ADR
 
