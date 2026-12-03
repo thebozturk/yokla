@@ -129,6 +129,7 @@ old one.
 | [0114](0114-the-demo-shop-reads-four-phrases-it-misread.md) | The demo-shop reads four phrases it misread | Accepted |
 | [0115](0115-the-demo-shop-reads-a-product-name-written-with-a-hyphen.md) | The demo-shop reads a product name written with a hyphen | Accepted |
 | [0116](0116-a-budget-for-the-whole-list-is-honoured-or-disclosed.md) | A budget for the whole list is honoured or disclosed | Accepted |
+| [0117](0117-the-demo-shop-reads-a-one-word-product-name-written-as-two.md) | The demo-shop reads a one-word product name written as two | Proposed |
 
 ## Template
 
