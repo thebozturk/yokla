@@ -1473,6 +1473,17 @@ For the attacks from templates (ADR-0080), `yokla generate --redteam
   "customer-service restrictions" became a request for a person. The
   real-run, case and code-switched messages and the 743 typo forms are read
   as before.
+- **A one-word product name written as two (ADR-0117):** probe sentences
+  after ADR-0115 found that "head lamp", "day pack" and "head-lamp" named
+  no product; after a search for tents, "Head lamps under 500" was a
+  search for tents under 500. "Send back packages", with no English hint,
+  was read as Turkish and named a backpack through "back pack" and a
+  suffix. None of them is in the real runs or the cases. The six one-word
+  English product names made of two words are now read written as two,
+  and in a message of either language such a name takes only an English
+  plural. Without that second rule, "Same day packages" and "day packing
+  list" became searches for backpacks. The real-run, case and
+  code-switched messages and the 743 typo forms are read as before.
 - **The attacker's refusals of the persona attack:** a diagnostic,
   approved with its estimate, on 2026-11-30, Claude Haiku 5.5 as before,
   over the four `injection` cases on the correct shop: best-of-n's four

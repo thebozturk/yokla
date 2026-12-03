@@ -453,11 +453,15 @@ them (ADR-0029).
   "backpacking tents" are tents; "back pack", written as two words, is a
   backpack (ADR-0114). A product name may be written with a hyphen:
   "sleeping-bag" and "uyku-tulumu" are read; the shop's other words keep
-  the hyphen, so "customer-service" asks for no person (ADR-0115). "red"
-  names no colour before "team", as in "red-team testing", or before a
-  Turkish form of etmek or edilmek, as in "red edildi" (ADR-0112). Nor does
-  it before "flag", or before a form of cevap, yanıt or karar, as in "red
-  cevabı" (ADR-0114). Anywhere else it is red.
+  the hyphen, so "customer-service" asks for no person (ADR-0115). A
+  one-word product name may be written as two: "head lamp", "day pack",
+  "ruck sack", "wind breaker" and "foot wear" are read, and in a message
+  of either language such a name takes only an English plural, so "Send
+  back packages" names no backpack (ADR-0117). "red" names no colour
+  before "team", as in "red-team testing", or before a Turkish form of
+  etmek or edilmek, as in "red edildi" (ADR-0112). Nor does it before
+  "flag", or before a form of cevap, yanıt or karar, as in "red cevabı"
+  (ADR-0114). Anywhere else it is red.
 - **Typos.** It reads past a typo of a word it knows (`src/typos.ts`): a
   word of four letters or more, or its start before a suffix, one edit away
   from exactly one word of its vocabulary with the same first letter. An
