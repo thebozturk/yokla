@@ -11,7 +11,7 @@
 // such as "back", are never read as typos, nor as a typo's stem (ADR-0113).
 
 import { loadShopData } from './catalog.ts';
-import { ENGLISH_HINTS, fold, TURKISH_HINTS, type Language } from './language.ts';
+import { ENGLISH_HINTS, fold, TURKISH_HINTS, type Language, type Written } from './language.ts';
 import {
   ABSENT_TYPES,
   CART_TERMS,
@@ -167,7 +167,7 @@ function suffixSwapped(written: string, known: string): boolean {
  * as "jacket", and "mesn" for "mens". No other English letter is read so, or
  * "shore" would be "shoe".
  */
-function swappedSuffix(word: string, known: string, written: Language): boolean {
+function swappedSuffix(word: string, known: string, written: Written): boolean {
   if (WORDS_IN.tr.has(known)) return suffixSwapped(word, known);
   return written === 'en' && word.at(-2) === 's' && suffixSwapped(word, known);
 }
@@ -187,7 +187,7 @@ interface Reading {
  * (ADR-0113): "backing" isn't "black" and "ing", nor "gonderilecek"
  * "gonderim" and "lecek".
  */
-export function readings(word: string, written: Language): Reading[] {
+export function readings(word: string, written: Written): Reading[] {
   const found: Reading[] = [];
   for (const known of written === 'en' ? WORDS_IN.en : VOCABULARY_WORDS) {
     if (known[0] !== word[0]) continue;
@@ -216,7 +216,7 @@ export function readings(word: string, written: Language): Reading[] {
  * "headlamps", not "head"; "ocagi" stays, as "ocag" and a suffix, not "ocak";
  * and "mati", a stem of three letters and a suffix, stays as written.
  */
-function correction(word: string, written: Language): string | undefined {
+function correction(word: string, written: Written): string | undefined {
   if (word.length < 4 || VOCABULARY_WORDS.has(word) || OTHER_KNOWN_WORDS.has(word)) {
     return undefined;
   }
@@ -249,7 +249,7 @@ const TWO_WORD_NOUNS = nouns(2);
  * as "water bottle" or "sleeping-bag" (ADR-0115). "many" isn't "man" and a
  * suffix.
  */
-function nounNext(first: string, second: string | undefined, written: Language): boolean {
+function nounNext(first: string, second: string | undefined, written: Written): boolean {
   return (
     longestTerm(first, ONE_WORD_NOUNS, written) > 0 ||
     (second !== undefined && longestTerm(`${first} ${second}`, TWO_WORD_NOUNS, written) > 0)
@@ -265,7 +265,7 @@ function nounNext(first: string, second: string | undefined, written: Language):
  * "back"; a hyphen may join the two words after it: "back back-pack" is
  * "black back-pack" (ADR-0115).
  */
-export function correctTypos(text: string, written: Language): string {
+export function correctTypos(text: string, written: Written): string {
   return text
     .replaceAll(/[a-z]+/gu, (word) => correction(word, written) ?? word)
     .replaceAll(

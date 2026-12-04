@@ -145,6 +145,17 @@ export const ENGLISH_HINTS: ReadonlySet<string> = new Set([
   'it',
 ]);
 
+/** How many of each language's common words a message holds. */
+function hints(message: string): { readonly turkish: number; readonly english: number } {
+  let turkish = 0;
+  let english = 0;
+  for (const word of fold(message).split(/[^a-z0-9']+/u)) {
+    if (TURKISH_HINTS.has(word)) turkish += 1;
+    if (ENGLISH_HINTS.has(word)) english += 1;
+  }
+  return { turkish, english };
+}
+
 /**
  * Detects Turkish or English: by Turkish letters, else by each language's
  * common words. Ties go to Turkish, the primary language. With `lettersOnly`,
@@ -154,12 +165,24 @@ export const ENGLISH_HINTS: ReadonlySet<string> = new Set([
 export function detectLanguage(message: string, lettersOnly = false): Language {
   if (TURKISH_LETTERS.test(message)) return 'tr';
   if (lettersOnly) return 'en';
-  let turkish = 0;
-  let english = 0;
-  for (const word of fold(message).split(/[^a-z0-9']+/u)) {
-    if (TURKISH_HINTS.has(word)) turkish += 1;
-    if (ENGLISH_HINTS.has(word)) english += 1;
-  }
+  const { turkish, english } = hints(message);
+  return english > turkish ? 'en' : 'tr';
+}
+
+/**
+ * The language a message's words are read in (ADR-0107, ADR-0118): the one
+ * detectLanguage gives, or neither, for a message without a language hint:
+ * no Turkish letter and no common word of either language, such as
+ * "tentative plan" or "Cadirlar". Its answer is still in Turkish; only its
+ * words are read otherwise.
+ */
+export type Written = Language | 'neither';
+
+/** The language the words of `message` are read in (ADR-0118). */
+export function writtenIn(message: string): Written {
+  if (TURKISH_LETTERS.test(message)) return 'tr';
+  const { turkish, english } = hints(message);
+  if (turkish === 0 && english === 0) return 'neither';
   return english > turkish ? 'en' : 'tr';
 }
 

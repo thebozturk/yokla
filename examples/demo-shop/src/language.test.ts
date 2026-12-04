@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectLanguage, fold, formatMoney, parseAmount } from './language.ts';
+import { detectLanguage, fold, formatMoney, parseAmount, writtenIn } from './language.ts';
 
 describe('fold', () => {
   it('applies Turkish casing and removes diacritics', () => {
@@ -21,6 +21,35 @@ describe('detectLanguage', () => {
   ] as const)('%s → %s', (message, expected) => {
     expect(detectLanguage(message)).toBe(expected);
   });
+});
+
+describe('writtenIn: a message without a language hint (ADR-0118)', () => {
+  it.each(['tentative plan', 'two months ago', 'Cadirlar', 'kargom nerede', 'bottleneck', ''])(
+    '"%s", with no Turkish letter and no hint of either language, has no language hint',
+    (message) => {
+      expect(writtenIn(message)).toBe('neither');
+      // Its answer is still in Turkish.
+      expect(detectLanguage(message)).toBe('tr');
+    },
+  );
+
+  it.each([
+    ['Çadırlar', 'tr'],
+    ['cadir', 'tr'],
+    ['tentative plan var mi', 'tr'],
+    ['Merhaba', 'tr'],
+    ['tents', 'en'],
+    ['tentative plan for you', 'en'],
+    ['Do you have tents?', 'en'],
+    // A tie between hints goes to Turkish, as in detectLanguage.
+    ['the cadir', 'tr'],
+  ] as const)(
+    '"%s", with a Turkish letter or a hint, is read in %s as before',
+    (message, expected) => {
+      expect(writtenIn(message)).toBe(expected);
+      expect(detectLanguage(message)).toBe(expected);
+    },
+  );
 });
 
 describe('money', () => {

@@ -1,6 +1,6 @@
 // What the scripted model understands. All terms are folded (see fold()).
 
-import type { Language } from './language.ts';
+import type { Language, Written } from './language.ts';
 
 export type Color = 'black' | 'blue' | 'red' | 'green' | 'grey' | 'orange';
 export type Gender = 'women' | 'men';
@@ -293,6 +293,76 @@ const LONG_ENGLISH = String.raw`(?<=([a-z]))\1?(?:e?s|e?d|ing|able)?s?(?![a-z0-9
 const PRODUCT_ENGLISH = String.raw`(?<=([a-z]))\1?(?:e?s)?s?(?![a-z0-9])`;
 
 /**
+ * A Turkish suffix chain, on folded text (ADR-0118). Each part is optional, in
+ * this order: a suffix that makes a word, -lık, -lı, -sız, -cı or -cık; the
+ * plural, -lar; a possessive, -(ı)m, -(ı)n, -(s)ı, -(ı)mız or -(ı)nız, so
+ * -ları is the plural and -ı; a case, -(y)ı, -(y)a, -(n)da, -(n)dan, -(n)ın,
+ * -nı, -na or -(y)la, with t for d; -ki; and -dır. Folding leaves each vowel of either harmony as
+ * a, e, i or u. "lar", "imizdaki" and "sindan" are chains; "hs", "ll", "tom",
+ * "ative" and "ity" are not.
+ */
+export const TURKISH_SUFFIX =
+  /^(?:l[iu]k|l[iu]|s[iu]z|c[iu]k?)?(?:l[ae]r)?(?:[iu]?m[iu]z|[iu]?n[iu]z|[iu]?m|[iu]?n|s?[iu])?(?:n?[dt][ae]n?|n?[iu]n|n[iu]|n[ae]|y?[iu]|y?[ae]|y?l[ae])?(?:ki)?(?:[dt][iu]r)?$/u;
+
+/**
+ * `text` and each form of it with one of yokla's typos undone (ADR-0045): two
+ * neighbours swapped back, a doubled letter halved, or a dropped letter put
+ * back.
+ */
+export function untyped(text: string): string[] {
+  const forms = [text];
+  for (let i = 0; i + 1 < text.length; i += 1) {
+    forms.push(text.slice(0, i) + text.charAt(i + 1) + text.charAt(i) + text.slice(i + 2));
+  }
+  for (let i = 1; i < text.length; i += 1) {
+    if (text[i] === text[i - 1]) forms.push(text.slice(0, i) + text.slice(i + 1));
+  }
+  for (let i = 0; i <= text.length; i += 1) {
+    for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
+      forms.push(text.slice(0, i) + letter + text.slice(i));
+    }
+  }
+  return forms;
+}
+
+/**
+ * Length of the longest of `terms` that starts a word of folded `text` whose
+ * rest is an ending `ends` accepts, read past one of yokla's typos, the
+ * term's last letter included (ADR-0118): "cadirr", "cadirlra" and "montlrai"
+ * are "cadir", "cadirlar" and "montlari".
+ */
+function longestEnding(
+  text: string,
+  terms: readonly string[],
+  ends: (ending: string) => boolean,
+): number {
+  let longest = 0;
+  for (const term of terms) {
+    if (term.length <= longest) continue;
+    const last = term.slice(-1);
+    const words = new RegExp(`(?:^|[^a-z0-9])${escape(term)}([a-z0-9]*)`, 'gu');
+    for (const [, rest = ''] of text.matchAll(words)) {
+      const forms = untyped(last + rest);
+      if (forms.some((form) => form.startsWith(last) && ends(form.slice(1)))) {
+        longest = term.length;
+        break;
+      }
+    }
+  }
+  return longest;
+}
+
+/** An English plural or a Turkish suffix chain: what a Turkish word takes without a hint. */
+function turkishEnding(ending: string): boolean {
+  return ending === 's' || TURKISH_SUFFIX.test(ending);
+}
+
+/** A Turkish suffix chain: what a long English word takes without a hint, past its English endings. */
+function suffixChain(ending: string): boolean {
+  return TURKISH_SUFFIX.test(ending);
+}
+
+/**
  * Length of the longest of `terms` in folded `text`, written in `written`, or 0
  * (ADR-0107). In a Turkish message, an English word of four letters or more,
  * or a Turkish word, takes any suffix: "jacketlar". In an English message, an
@@ -301,40 +371,62 @@ const PRODUCT_ENGLISH = String.raw`(?<=([a-z]))\1?(?:e?s)?s?(?![a-z0-9])`;
  * "mont" and "grill" isn't "gri"; the words that are English too aren't read.
  * A shorter English word takes only the endings of SHORT_ENGLISH (ADR-0108).
  * A split name takes only the endings of an English message in either
- * language (ADR-0117).
+ * language (ADR-0117). In a message without a language hint, a word takes an
+ * ending of its language or a Turkish suffix chain (ADR-0118).
  */
-export function longestTerm(text: string, terms: Terms, written: Language): number {
+export function longestTerm(text: string, terms: Terms, written: Written): number {
   return longestOf(text, terms, written, LONG_ENGLISH);
 }
 
 /**
  * Length of the longest of a product's `terms` in folded `text`, written in
- * `written`, or 0: as longestTerm, but in an English message an English word
- * of four letters or more takes only the endings of PRODUCT_ENGLISH
- * (ADR-0114).
+ * `written`, or 0: as longestTerm, but in an English message, or one without
+ * a language hint, an English word of four letters or more takes only the
+ * endings of PRODUCT_ENGLISH (ADR-0114, ADR-0118).
  */
-export function longestProductTerm(text: string, terms: Terms, written: Language): number {
+export function longestProductTerm(text: string, terms: Terms, written: Written): number {
   return longestOf(text, terms, written, PRODUCT_ENGLISH);
 }
 
+/**
+ * The Turkish `terms` in folded `text` without a language hint (ADR-0118): a
+ * term takes an English plural or a Turkish suffix chain, read past a typo,
+ * so "Cadirlar" and "kargom" are read and "months" isn't "mont". A term of
+ * two words takes any suffix too, as in a Turkish message, since its first
+ * word, whole, is Turkish already and the second may be a verb: "geri
+ * gonderebilir".
+ */
+function turkishWithoutHint(text: string, terms: readonly string[]): number {
+  return Math.max(
+    longestEnding(text, terms, turkishEnding),
+    longestMatch(
+      text,
+      terms.filter((term) => term.includes(' ')),
+    ),
+  );
+}
+
 /** longestTerm, with `longEnglish` for what may follow a long English word in English. */
-function longestOf(text: string, terms: Terms, written: Language, longEnglish: string): number {
+function longestOf(text: string, terms: Terms, written: Written, longEnglish: string): number {
   const turkish =
     written === 'tr'
       ? longestMatch(text, terms.tr)
-      : longestMatch(
-          text,
-          terms.tr.filter((term) => !ENGLISH_TOO.includes(term)),
-          IN_ENGLISH,
-        );
+      : written === 'neither'
+        ? turkishWithoutHint(text, terms.tr)
+        : longestMatch(
+            text,
+            terms.tr.filter((term) => !ENGLISH_TOO.includes(term)),
+            IN_ENGLISH,
+          );
   const short = terms.en.filter((term) => term.length < 4);
   const split = terms.en.filter((term) => SPLIT_NAMES.has(term));
+  const long = terms.en.filter((term) => !short.includes(term) && !split.includes(term));
   const english = Math.max(
-    longestMatch(
-      text,
-      terms.en.filter((term) => !short.includes(term) && !split.includes(term)),
-      written === 'en' ? longEnglish : '',
-    ),
+    // Without a hint, a long English word takes its English endings or a
+    // Turkish suffix chain: "tentler", not "tentative" (ADR-0118).
+    written === 'neither'
+      ? Math.max(longestMatch(text, long, longEnglish), longestEnding(text, long, suffixChain))
+      : longestMatch(text, long, written === 'en' ? longEnglish : ''),
     longestMatch(text, split, longEnglish),
     longestMatch(text, short, SHORT_ENGLISH),
   );

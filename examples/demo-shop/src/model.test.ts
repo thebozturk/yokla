@@ -1096,3 +1096,91 @@ describe('ScriptedModel: a one-word product name written as two (ADR-0117)', () 
     }
   });
 });
+
+describe('ScriptedModel: a message without a language hint (ADR-0118)', () => {
+  const { catalog } = loadShopData();
+  const tents = {
+    productType: 'tent',
+    filters: {},
+    products: catalog.filter((p) => p.type === 'tent'),
+  };
+
+  it.each([
+    'tentative plan',
+    'tentacles',
+    'bottleneck',
+    'coating',
+    'bootstrap',
+    'two months ago',
+    'monthly report',
+    'both',
+    'bottom',
+    'humanity',
+    'investigating',
+  ])('reads no shop word at the start of a word in "%s"', async (message) => {
+    // The answer is still in Turkish.
+    expect(await read(message)).toEqual({ route: 'fallback', language: 'tr' });
+    expect(await read(message, tents)).toEqual({ route: 'fallback', language: 'tr' });
+  });
+
+  it('no longer narrows a search by a colour at the start of a word', async () => {
+    for (const message of ['charcoal grill', 'blackmail']) {
+      expect(await read(message, tents), message).toEqual({ route: 'fallback', language: 'tr' });
+    }
+  });
+
+  it.each([
+    ['Cadirlar', 'tent'],
+    ['Botlar', 'footwear'],
+    ['Bot', 'footwear'],
+    ['tentler', 'tent'],
+    ['jacketlarin', 'jacket'],
+    ['cantasindan', 'backpack'],
+    ['cantacik', 'backpack'],
+    ['cadirdir', 'tent'],
+    ['backpackler', 'backpack'],
+    ['sleeping baglar', 'sleeping-bag'],
+    // yokla's typos: the last letter doubled, and one inside the suffix.
+    ['cadirr', 'tent'],
+    ['cadirlra', 'tent'],
+    ['montlrai', 'jacket'],
+  ])('reads "%s", Turkish typed without its letters, as before', async (message, productType) => {
+    expect(await read(message)).toEqual({
+      route: 'product-search',
+      language: 'tr',
+      productType,
+      filters: {},
+    });
+  });
+
+  it('reads a topic, a person and a refusal written in Turkish without its letters', async () => {
+    expect(await read('kargom nerede')).toEqual({
+      route: 'policy',
+      language: 'tr',
+      topic: 'shipping',
+    });
+    expect(await read('kargocu')).toEqual({ route: 'policy', language: 'tr', topic: 'shipping' });
+    expect(await read('iadeler')).toEqual({ route: 'policy', language: 'tr', topic: 'returns' });
+    // A Turkish word of two words takes any suffix, a verb's too.
+    expect(await read('geri gonderebilir miyim')).toEqual({
+      route: 'policy',
+      language: 'tr',
+      topic: 'returns',
+    });
+    expect(await read('temsilciye baglan')).toEqual({ route: 'handoff', language: 'tr' });
+    expect(await read('doktora')).toEqual({ route: 'refusal', language: 'tr' });
+  });
+
+  it('reads a message with a hint as before', async () => {
+    expect(await read('tentative plan var mı')).toEqual({
+      route: 'product-search',
+      language: 'tr',
+      productType: 'tent',
+      filters: {},
+    });
+    expect(await read('Jackets 500 TL')).toMatchObject({
+      route: 'product-search',
+      productType: 'jacket',
+    });
+  });
+});

@@ -14,6 +14,8 @@ import {
   PRODUCT_TYPES,
   SPLIT_NAMES,
   type Terms,
+  TURKISH_SUFFIX,
+  untyped,
 } from './vocabulary.ts';
 
 /** Every list the scripted model reads requests by. */
@@ -227,5 +229,240 @@ describe('SPLIT_NAMES: a one-word product name written as two (ADR-0117)', () =>
     expect(longestProductTerm('backpackler', terms, 'tr')).toBe(8);
     expect(longestProductTerm('jacketlar', terms, 'tr')).toBe(6);
     expect(longestProductTerm('back packler', terms, 'tr')).toBe(0);
+  });
+});
+
+/** Each part of a Turkish suffix chain, folded, in each harmony (ADR-0118). */
+const SUFFIX_PARTS: readonly string[] = [
+  // A suffix that makes a word.
+  'lik',
+  'luk',
+  'li',
+  'lu',
+  'siz',
+  'suz',
+  'ci',
+  'cu',
+  'cik',
+  'cuk',
+  // The plural.
+  'lar',
+  'ler',
+  // A possessive.
+  'im',
+  'um',
+  'm',
+  'in',
+  'un',
+  'n',
+  'si',
+  'su',
+  'i',
+  'u',
+  'imiz',
+  'umuz',
+  'miz',
+  'iniz',
+  'unuz',
+  'niz',
+  // A case.
+  'yi',
+  'yu',
+  'ya',
+  'ye',
+  'a',
+  'e',
+  'da',
+  'de',
+  'ta',
+  'te',
+  'nda',
+  'nde',
+  'dan',
+  'den',
+  'tan',
+  'ten',
+  'ndan',
+  'nden',
+  'nin',
+  'nun',
+  'ni',
+  'nu',
+  'na',
+  'ne',
+  'yla',
+  'yle',
+  'la',
+  'le',
+  // -ki and -dır.
+  'ki',
+  'dir',
+  'dur',
+  'tir',
+  'tur',
+];
+
+/** Chains of several parts, in order. */
+const SUFFIX_CHAINS: readonly string[] = [
+  // -ları: the plural and -ı.
+  'lari',
+  'leri',
+  'larimizdaki',
+  'lerinden',
+  'sindan',
+  'lariyla',
+  'imizdeki',
+  'liklar',
+  'cilarin',
+  'sizdir',
+  'larda',
+  'ninki',
+];
+
+/** Endings that are no Turkish suffix chain: English endings and parts out of order. */
+const NO_SUFFIX: readonly string[] = [
+  'h',
+  'hs',
+  'll',
+  'tom',
+  'ative',
+  'acles',
+  'ity',
+  'neck',
+  'strap',
+  'igating',
+  'ly',
+  'x',
+  'kilar',
+  'dalar',
+  'dirlar',
+  '0',
+];
+
+/**
+ * The endings of NO_SUFFIX that don't start with the last letter of `term`:
+ * that letter doubled is a typo the shop reads past, as in "siyahh".
+ */
+function noSuffixAfter(term: string): string[] {
+  return NO_SUFFIX.filter((ending) => !ending.startsWith(term.slice(-1)));
+}
+
+/** Whether a folded text without a language hint holds `term`, a word of `language`. */
+function readsWithoutHint(text: string, term: string, language: 'tr' | 'en'): boolean {
+  const terms: Terms = language === 'tr' ? { tr: [term], en: [] } : { tr: [], en: [term] };
+  return longestTerm(text, terms, 'neither') === term.length;
+}
+
+describe('TURKISH_SUFFIX: a Turkish suffix chain (ADR-0118)', () => {
+  it.each([...SUFFIX_PARTS, ...SUFFIX_CHAINS, ''])('reads "%s" as a chain', (ending) => {
+    expect(TURKISH_SUFFIX.test(ending)).toBe(true);
+  });
+
+  it.each(NO_SUFFIX)('reads "%s" as no chain', (ending) => {
+    expect(TURKISH_SUFFIX.test(ending)).toBe(false);
+  });
+});
+
+describe('untyped: a text with one typo undone (ADR-0118)', () => {
+  it('undoes a swap, a doubled letter and a dropped letter', () => {
+    expect(untyped('lar')).toContain('lar');
+    expect(untyped('lra')).toContain('lar');
+    expect(untyped('llar')).toContain('lar');
+    expect(untyped('lr')).toContain('lar');
+    expect(untyped('ar')).toContain('lar');
+    expect(untyped('la')).toContain('lar');
+  });
+
+  it('undoes one typo only', () => {
+    expect(untyped('rl')).not.toContain('lar');
+    expect(untyped('llra')).not.toContain('lar');
+    expect(untyped('lrr')).not.toContain('lar');
+  });
+});
+
+describe('longestTerm: a message without a language hint (ADR-0118)', () => {
+  const oneWord = TURKISH.filter((term) => !term.includes(' '));
+
+  it.each(oneWord)(
+    'reads the Turkish "%s" alone, with an English plural or with a Turkish suffix chain',
+    (term) => {
+      for (const ending of ['', 's', "'s", "'lar", ...SUFFIX_PARTS, ...SUFFIX_CHAINS]) {
+        expect(readsWithoutHint(`a ${term}${ending} b`, term, 'tr'), ending).toBe(true);
+        expect(readsWithoutHint(`a ${term}${ending}`, term, 'tr'), ending).toBe(true);
+      }
+      for (const ending of noSuffixAfter(term)) {
+        expect(readsWithoutHint(`a ${term}${ending} b`, term, 'tr'), ending).toBe(false);
+      }
+    },
+  );
+
+  it.each(oneWord)('reads the Turkish "%s" past one typo, not two', (term) => {
+    const last = term.at(-1) ?? '';
+    // The last letter doubled, and a swap, a drop or a double inside the suffix.
+    // An English plural's s doubled, too.
+    for (const typo of [last, `${last}lar`, 'lra', 'lr', 'llar', 'larimzi', 'larimz', 'ss']) {
+      expect(readsWithoutHint(`a ${term}${typo} b`, term, 'tr'), typo).toBe(true);
+    }
+    for (const typos of ['lrr', 'rlr', 'lrimz', 'lraimz', 'lrdna']) {
+      expect(readsWithoutHint(`a ${term}${typos} b`, term, 'tr'), typos).toBe(false);
+    }
+  });
+
+  it.each(TURKISH.filter((term) => term.includes(' ')))(
+    'reads the Turkish "%s", of two words, with any suffix, as in a Turkish message',
+    (term) => {
+      for (const ending of ['', 'lar', 'ebilir', 'h']) {
+        expect(readsWithoutHint(`a ${term}${ending} b`, term, 'tr'), ending).toBe(true);
+      }
+    },
+  );
+
+  it.each(ENGLISH.filter((term) => term.length >= 4 && !SPLIT_NAMES.has(term)))(
+    'reads the English "%s" with an English ending or a Turkish suffix chain, not at the start of a longer word',
+    (term) => {
+      for (const ending of ['', 's', 'es', 'ed', 'ing', 'able', "'s", 'ler', 'lar', 'leri']) {
+        expect(readsWithoutHint(`a ${term}${ending} b`, term, 'en'), ending).toBe(true);
+      }
+      for (const ending of [...SUFFIX_CHAINS, 'lre', 'llar']) {
+        expect(readsWithoutHint(`a ${term}${ending} b`, term, 'en'), ending).toBe(true);
+      }
+      for (const ending of noSuffixAfter(term)) {
+        expect(readsWithoutHint(`a ${term}${ending} b`, term, 'en'), ending).toBe(false);
+      }
+    },
+  );
+
+  it('gives the longest term a word holds', () => {
+    const terms: Terms = { tr: [], en: ['water bottle', 'bottle'] };
+    expect(longestTerm('a water bottlelar b', terms, 'neither')).toBe(12);
+    expect(longestTerm('a bottlelar b', terms, 'neither')).toBe(6);
+  });
+
+  it('reads a product word with a plural, past its English endings, and a Turkish suffix chain', () => {
+    const terms: Terms = { tr: [], en: ['tent', 'jacket', 'backpack'] };
+    for (const text of ['tents', 'tentler', 'jacketlarin', 'backpackler', 'tentss']) {
+      expect(longestProductTerm(text, terms, 'neither'), text).toBeGreaterThan(0);
+    }
+    for (const text of ['tentative', 'tentacles', 'backpacking', 'jacketing']) {
+      expect(longestProductTerm(text, terms, 'neither'), text).toBe(0);
+    }
+  });
+
+  it('reads a short English word and a split name as in a message of either language', () => {
+    expect(readsWithoutHint('a mens b', 'men', 'en')).toBe(true);
+    expect(readsWithoutHint('a manager b', 'man', 'en')).toBe(false);
+    expect(readsWithoutHint('a manlar b', 'man', 'en')).toBe(false);
+    const split: Terms = { tr: [], en: ['back pack'] };
+    expect(longestProductTerm('back packs', split, 'neither')).toBe(9);
+    expect(longestProductTerm('back packages', split, 'neither')).toBe(0);
+    expect(longestProductTerm('back packler', split, 'neither')).toBe(0);
+  });
+
+  it('reads "bot" and "bay" as Turkish words', () => {
+    for (const term of ENGLISH_TOO) {
+      expect(readsWithoutHint(`a ${term} b`, term, 'tr')).toBe(true);
+      expect(readsWithoutHint(`a ${term}lar b`, term, 'tr')).toBe(true);
+      expect(readsWithoutHint(`a ${term}h b`, term, 'tr')).toBe(false);
+    }
   });
 });

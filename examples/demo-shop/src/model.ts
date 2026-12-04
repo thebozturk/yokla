@@ -13,7 +13,9 @@ import {
   hasEnglishProductWord,
   parseAmount,
   SENTENCE_END,
+  writtenIn,
   type Language,
+  type Written,
 } from './language.ts';
 import { MAX_QUANTITY, RESTRICTED_TYPE } from './guards.ts';
 import { correctTypos } from './typos.ts';
@@ -196,8 +198,8 @@ function firstAmount(
 function bestKey<K extends string>(
   text: string,
   entries: readonly { readonly key: K; readonly terms: Terms }[],
-  written: Language,
-  measure: (text: string, terms: Terms, written: Language) => number = longestTerm,
+  written: Written,
+  measure: (text: string, terms: Terms, written: Written) => number = longestTerm,
 ): K | undefined {
   let best: K | undefined;
   let bestLength = 0;
@@ -218,7 +220,7 @@ function bestKey<K extends string>(
 export function parseFilters(
   text: string,
   language: Language,
-  written: Language = language,
+  written: Written = language,
 ): Filters {
   const priceMax = firstAmount(text, PRICE_MAX_PATTERNS, language);
   const priceMin = firstAmount(text, PRICE_MIN_PATTERNS, language);
@@ -246,7 +248,7 @@ export function parseFilters(
  * "sleeping-bag" and "uyku-tulumu" name a product; the shop's other words
  * read the hyphen as written (ADR-0115).
  */
-export function matchProductType(text: string, written: Language): string | undefined {
+export function matchProductType(text: string, written: Written): string | undefined {
   return bestKey(
     text.replaceAll(/(?<=[a-z])-(?=[a-z])/gu, ' '),
     [...PRODUCT_TYPES, ...ABSENT_TYPES],
@@ -379,7 +381,7 @@ function quantityIn(text: string): number | undefined {
  * written, since the typo reading knows none of them and could only change
  * them ("siler" to "sizer").
  */
-export function asksToAdd(folded: string, written: Language): boolean {
+export function asksToAdd(folded: string, written: Written): boolean {
   return folded
     .split(SENTENCE_END)
     .some(
@@ -417,8 +419,9 @@ export class ScriptedModel implements ChatModel {
         ? 'en'
         : detectLanguage(message, this.#defect === 'language-by-letters');
     // Its words are read in the language it is written in; a language defect
-    // changes only the answer's (ADR-0107).
-    const written = detectLanguage(message);
+    // changes only the answer's (ADR-0107). A message without a language hint
+    // is read by its words' endings (ADR-0118).
+    const written = writtenIn(message);
     // A typo of a word the shop knows is read past (ADR-0045).
     const folded = fold(message);
     const text = correctTypos(folded, written);
