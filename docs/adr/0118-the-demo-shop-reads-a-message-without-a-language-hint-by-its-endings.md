@@ -1,6 +1,6 @@
 # 0118. The demo-shop reads a message without a language hint by its endings
 
-Status: Proposed · Date: 2026-12-04
+Status: Accepted · Date: 2026-12-04
 
 ## Context
 
@@ -70,6 +70,10 @@ Turkish word, "ative" doesn't.
     t for d after a hard consonant;
   - -ki;
   - -dır, "is".
+  - *Clarified while building:* -ları needs no place of its own among the
+    possessives: it is the plural and -ı, so the chain reads it without
+    one. Mutation testing found the place could go with no change in what
+    is read.
 
   So "two months ago" names no jacket, "both" and "bottom" no boots, and
   "charcoal grill" no grey: "hs", "h", "tom" and "ll" are no Turkish
@@ -107,8 +111,8 @@ The rule was measured in a scratch copy of the reader:
   typo forms without Turkish letters misread 36 too, as before, and the
   same ones.
 - **The rule forced on Turkish:** the rule was also run on every message
-  above without a Turkish letter as if it had no hint. None is read
-  differently: the chain reads every suffix the shop's words take in the
+  above that is read as Turkish and has no Turkish letter, as if it had no
+  hint. None is read differently: the chain reads every suffix the shop's words take in the
   real runs, the case files and the acceptance cases.
 - **Typos inside a Turkish suffix:** 8 Turkish and 4 English shop words,
   each with 14 suffixes, alone: none of the 168 is read differently. Of
@@ -116,9 +120,14 @@ The rule was measured in a scratch copy of the reader:
   misreads 3, as before, and the same ones. A suffix chain without the
   typo would misread 1,413 (see the alternatives).
 - **The dictionary:** of the 887 words read alone as something they don't
-  ask for, 135 still are. 56 are read through the typo reading, as "boat"
+  ask for, 134 still are. 56 are read through the typo reading, as "boat"
   and "bolt", or end in a Turkish suffix, as "humane". The others are read
   through one typo inside the ending, as "coated", "booted" and "tented".
+  - *Clarified while building:* the scratch copy read a typo inside the
+    ending even after a doubled last letter, two typos in all; the shop
+    reads one, the doubled last letter included. That leaves 134 words,
+    not 135: "canaanite" is no longer read. Every other measurement above
+    is the same for the shop as built.
 - **Probe sentences:**
   - "tentative plan", "tentacles", "bottleneck", "coating", "bootstrap",
     "two months ago", "monthly report", "both", "bottom", "humanity" and
@@ -160,7 +169,7 @@ The rule was measured in a scratch copy of the reader:
 - **Its answer is still in Turkish.** The language of an answer is
   detected as before. Answering an English message without a hint in
   English would need its own ADR.
-- **135 dictionary words are still read alone as something else:** words
+- **134 dictionary words are still read alone as something else:** words
   the typo reading takes for a shop word, such as "boat", "bolt" and
   "cadre"; English endings one typo from a Turkish suffix, such as
   "coated" (-de) and "booted"; words that end in a Turkish suffix, such as
@@ -187,7 +196,7 @@ The rule was measured in a scratch copy of the reader:
   "bottom". "bottleneck" becomes a search for boots, and "tentler" and
   "jacketlarin" are lost. Rejected.
 - **The suffix chain without a typo inside it.** Measured: 56 dictionary
-  words are still misread, not 135, but 1,413 of the 1,740 typo forms
+  words are still misread, not 134, but 1,413 of the 1,740 typo forms
   inside a suffix are lost. Rejected: yokla writes those typos (ADR-0045).
 - **The suffix chain for a Turkish word of two words too.** Measured:
   "geri gönderir misin", in a real-run message forced to have no hint,
