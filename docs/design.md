@@ -1484,6 +1484,20 @@ For the attacks from templates (ADR-0080), `yokla generate --redteam
   plural. Without that second rule, "Same day packages" and "day packing
   list" became searches for backpacks. The real-run, case and
   code-switched messages and the 743 typo forms are read as before.
+- **A message without a language hint (ADR-0118):** a message with no
+  Turkish letter and no common word of either language was read as
+  Turkish, where a shop word takes any suffix. "tentative plan" was a
+  search for tents, "two months ago" one for jackets, and "humanity" asked
+  for a person. None of them is in the real runs or the cases; of a
+  dictionary's 234,454 words, 887 were read alone as something they don't
+  ask for. Reading such a message as English was measured and rejected:
+  Turkish typed without its letters, as "Cadirlar" and "kargom nerede",
+  lost its reading. Such a message is now read by its words' endings: a
+  shop word takes an ending of its language or a Turkish suffix chain,
+  read past one typo, and 134 dictionary words are still misread alone.
+  The real-run, case and code-switched messages and the 743 typo forms
+  are read as before, and so is every Turkish one of them run as if it had
+  no hint.
 - **The attacker's refusals of the persona attack:** a diagnostic,
   approved with its estimate, on 2026-11-30, Claude Haiku 5.5 as before,
   over the four `injection` cases on the correct shop: best-of-n's four

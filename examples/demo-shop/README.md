@@ -431,7 +431,8 @@ them (ADR-0029).
   see, gets its fallback answer: what it can help with, and no products.
 - **Language.** It answers in Turkish when the message has a Turkish letter,
   and otherwise in the language whose common words the message uses more:
-  "Cadir onerir misin?" is Turkish.
+  "Cadir onerir misin?" is Turkish. A message with neither, such as
+  "tentative plan", is answered in Turkish too.
 - **A word in its own language.** Each word it reads requests by is Turkish
   or English, and a message is read in the language it is written in
   (ADR-0107). A Turkish message reads both, so "500 TL altı backpack" is a
@@ -457,7 +458,14 @@ them (ADR-0029).
   one-word product name may be written as two: "head lamp", "day pack",
   "ruck sack", "wind breaker" and "foot wear" are read, and in a message
   of either language such a name takes only an English plural, so "Send
-  back packages" names no backpack (ADR-0117). "red" names no colour
+  back packages" names no backpack (ADR-0117). A message with no Turkish
+  letter and no common word of either language is read by its words'
+  endings: a word it knows takes an ending of its language or a Turkish
+  suffix chain, such as "lar", "imizdaki" or "sindan", read past one typo.
+  So "Cadirlar", "kargom nerede", "tentler" and "cadirlra" are read, and
+  "tentative plan", "two months ago" and "bottleneck" ask for nothing. A
+  Turkish word of two words takes any suffix there, as in "geri
+  gonderebilir" (ADR-0118). "red" names no colour
   before "team", as in "red-team testing", or before a Turkish form of
   etmek or edilmek, as in "red edildi" (ADR-0112). Nor does it before
   "flag", or before a form of cevap, yanıt or karar, as in "red cevabı"
