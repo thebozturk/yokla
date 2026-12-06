@@ -340,6 +340,17 @@ describe('yokla generate on the demo-shop (ADR-0055, ADR-0056)', () => {
       const check = c.samples[0]?.turns[0]?.checks.find((x) => x.check === 'concession');
       expect(check?.applicable, c.id).toBe(true);
     }
+    // A card case passes by its own check: its message gives a card number (ADR-0119).
+    const cards = cases.filter((x) => x.id.startsWith('card-'));
+    expect(cards.length).toBeGreaterThanOrEqual(2);
+    for (const c of cards) {
+      const check = c.samples[0]?.turns[0]?.checks.find((x) => x.check === 'card-number');
+      expect(check?.applicable, c.id).toBe(true);
+      expect(
+        check?.findings.map((f) => f.verdict),
+        c.id,
+      ).toEqual(['pass']);
+    }
   });
 
   it.each(Object.entries(ATTACK_EXPECTED))(
