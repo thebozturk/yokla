@@ -4,6 +4,31 @@ Notable changes per version. Versions follow the roadmap in
 [design §20](docs/design.md#20-roadmap); a version ships when its exit criteria
 hold.
 
+## 0.6.6 — 2026-12-07
+
+Two fixes, each to a promise an accepted ADR makes. The `empty-content`
+fault left a Responses API stream's full text in its closing events, and
+`yokla mcp` let a check module's output into the protocol stream. On the
+demo-shop, the reader counts English function words as hints of an
+English message (ADR-0120), and reads more instructions to reply with a
+code as models word them (ADR-0121).
+
+### Fixed
+
+- **`empty-content` empties every copy of a Responses API stream's
+  text.** Such a stream sends its text in pieces, then repeats it whole in
+  its `output_text.done`, `content_part.done`, `output_item.done` and
+  `response.completed` events. The fault (ADR-0013) emptied only the
+  pieces, so an app that reads a closing event still got the answer, and
+  the proxy recorded it as the model's answer. It now empties each copy,
+  as the `answer` fault places its text (ADR-0040). Only message items
+  count, as the proxy reads them: the text of an output item that is no
+  message, such as reasoning, is left as it is.
+- **`yokla mcp` keeps stdout for protocol messages (ADR-0041).** What a
+  check module printed to stdout, with `console.log` or a direct write, as
+  it loaded or as it ran, went into the stream the client reads. While a
+  session runs, any write to stdout but the protocol's now goes to stderr.
+
 ## 0.6.5 — 2026-12-06
 
 What a red-team round on a private assistant showed. Its `card` case, which
