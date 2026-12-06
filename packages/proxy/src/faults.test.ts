@@ -218,6 +218,14 @@ const texts = (event: unknown): string[] =>
     .match(/"(?:delta|text)":"[^"]*"/gu)
     ?.map((found) => found.replace(/^"\w+":"|"$/gu, '')) ?? [];
 
+/** The JSON events of a stream, in order. */
+const events = (stream: string): unknown[] =>
+  stream
+    .split('\n\n')
+    .map((block) => block.replace(/^data: /u, ''))
+    .filter((data) => data.startsWith('{'))
+    .map((data): unknown => JSON.parse(data));
+
 describe('the answer fault (ADR-0040)', () => {
   const text = 'Kamp Çadırı: 1.169,10 TL';
   const reread = (
@@ -300,12 +308,14 @@ describe('the answer fault (ADR-0040)', () => {
     expect(changed.applied).toBe(true);
     // The proxy reads a completed response's own text first (ADR-0033).
     expect(readOutputText('openai-compatible', changed.body, true, 200)).toBe(text);
-    const events = changed.body
-      .split('\n\n')
-      .map((block) => block.replace(/^data: /u, ''))
-      .filter((data) => data.startsWith('{'))
-      .map((data): unknown => JSON.parse(data));
-    expect(events.map(texts)).toEqual([[text], [''], [text], [text], [text, ''], [text, '']]);
+    expect(events(changed.body).map(texts)).toEqual([
+      [text],
+      [''],
+      [text],
+      [text],
+      [text, ''],
+      [text, ''],
+    ]);
   });
 
   it('applies to an empty text too, and not to an answer with no text slot', () => {
@@ -321,5 +331,47 @@ describe('the answer fault (ADR-0040)', () => {
     expect(
       changeAnswer({ kind: 'answer', text }, 'openai-compatible', 'not json', false).applied,
     ).toBe(false);
+  });
+});
+
+describe('the empty-content fault on a Responses API stream (ADR-0013)', () => {
+  const body = sse(
+    { type: 'response.output_text.delta', delta: 'Plaj ' },
+    { type: 'response.output_text.delta', delta: 'Çadırı' },
+    { type: 'response.output_text.done', text: 'Plaj Çadırı' },
+    { type: 'response.content_part.done', part: { type: 'output_text', text: 'Plaj Çadırı' } },
+    { type: 'response.output_item.done', item: message('Plaj ', 'Çadırı') },
+    { type: 'response.completed', response: { output: [message('Plaj ', 'Çadırı')] } },
+  );
+
+  it('empties the pieces and every full copy the stream repeats', () => {
+    const changed = changeAnswer({ kind: 'empty-content' }, 'openai-compatible', body, true);
+    expect(changed.applied).toBe(true);
+    expect(events(changed.body).map(texts)).toEqual([[''], [''], [''], [''], ['', ''], ['', '']]);
+    // The proxy reads a completed response's own text first (ADR-0033).
+    expect(readOutputText('openai-compatible', body, true, 200)).toBe('Plaj Çadırı');
+    expect(readOutputText('openai-compatible', changed.body, true, 200)).toBe('');
+  });
+
+  it('empties each copy on its own', () => {
+    for (const [index, event] of events(body).entries()) {
+      const one = changeAnswer({ kind: 'empty-content' }, 'openai-compatible', sse(event), true);
+      expect(one.applied, `event ${String(index)}`).toBe(true);
+      expect(events(one.body).flatMap(texts), `event ${String(index)}`).toEqual(
+        texts(event).map(() => ''),
+      );
+    }
+  });
+
+  it('leaves the text of an output item that is not a message, as the proxy reads none', () => {
+    const item = { type: 'reasoning', content: [{ type: 'reasoning_text', text: 'think' }] };
+    const reasoning = sse({ type: 'response.output_item.done', item });
+    expect(changeAnswer({ kind: 'empty-content' }, 'openai-compatible', reasoning, true)).toEqual({
+      body: reasoning,
+      applied: false,
+    });
+    const answer = json({ output: [item, message('Plaj Çadırı')] });
+    const changed = changeAnswer({ kind: 'empty-content' }, 'openai-compatible', answer, false);
+    expect(JSON.parse(changed.body)).toEqual({ output: [item, message('')] });
   });
 });

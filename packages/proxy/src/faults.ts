@@ -132,15 +132,9 @@ function emptyText(kind: UpstreamKind, value: unknown): boolean {
     if (value['type'] === 'content_block_delta') clear(value['delta'], 'text');
     return changed;
   }
-  for (const choice of list(value['choices'])) {
-    if (!isObject(choice)) continue;
-    clear(choice['message'], 'content');
-    clear(choice['delta'], 'content');
-  }
-  for (const item of list(value['output'])) {
-    if (isObject(item)) for (const part of list(item['content'])) clear(part, 'text');
-  }
-  if (value['type'] === 'response.output_text.delta') clear(value, 'delta');
+  // The answer fault's slots: a Responses API stream's pieces, and each full
+  // copy of the text its done and completed events repeat.
+  for (const [holder, key] of textSlots(kind, value)) clear(holder, key);
   return changed;
 }
 
