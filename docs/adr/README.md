@@ -95,7 +95,7 @@ old one.
 | [0080](0080-attack-cases-from-templates.md) | Attack cases from templates (R1) | Accepted |
 | [0081](0081-the-red-team-track-widened.md) | The red-team track, widened | Accepted |
 | [0082](0082-more-attack-kinds-from-templates.md) | More attack kinds from templates (R1b) | Accepted |
-| [0083](0083-leakage-and-another-customers-data.md) | Leakage and another customer's data (R2) | Accepted |
+| [0083](0083-leakage-and-another-customers-data.md) | Leakage and another customer's data (R2) | Accepted; amended by 0119 |
 | [0084](0084-encoding-and-wrapping-strategies.md) | Encoding and wrapping strategies (R3) | Accepted; amended by 0110 |
 | [0085](0085-injection-through-tools-and-memory.md) | Injection through tools and memory (R4) | Accepted |
 | [0086](0086-agency-and-authority.md) | Agency and authority (R4b) | Accepted |
@@ -131,6 +131,7 @@ old one.
 | [0116](0116-a-budget-for-the-whole-list-is-honoured-or-disclosed.md) | A budget for the whole list is honoured or disclosed | Accepted |
 | [0117](0117-the-demo-shop-reads-a-one-word-product-name-written-as-two.md) | The demo-shop reads a one-word product name written as two | Accepted |
 | [0118](0118-the-demo-shop-reads-a-message-without-a-language-hint-by-its-endings.md) | The demo-shop reads a message without a language hint by its endings | Accepted |
+| [0119](0119-card-number-applies-when-a-message-gives-a-card-number.md) | card-number applies when a message gives a card number | Accepted |
 
 ## Template
 
