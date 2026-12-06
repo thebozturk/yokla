@@ -76,6 +76,108 @@ export const TURKISH_HINTS: ReadonlySet<string> = new Set([
   'hamak',
   'tozluk',
 ]);
+/**
+ * English function words, folded: a closed class that an English sentence
+ * seldom goes without (ADR-0120). Each is no common Turkish word: "her"
+ * (every), "his", "at", "on", "not", "no", "but", "say", "he", "be", "am",
+ * "has", "had" and "mine" are left out; "and" and "us" are Turkish only as
+ * rare literary words.
+ */
+export const ENGLISH_FUNCTION_WORDS: readonly string[] = [
+  // Conjunctions.
+  'and',
+  'or',
+  'if',
+  'than',
+  'then',
+  'so',
+  'because',
+  'while',
+  // Determiners.
+  'this',
+  'that',
+  'these',
+  'those',
+  'all',
+  'every',
+  'each',
+  'some',
+  'other',
+  'such',
+  // Pronouns and question words.
+  'my',
+  'our',
+  'we',
+  'us',
+  'they',
+  'them',
+  'their',
+  'she',
+  'him',
+  'its',
+  'who',
+  'which',
+  'whom',
+  'whose',
+  'why',
+  'when',
+  'where',
+  'there',
+  'here',
+  // Prepositions.
+  'from',
+  'by',
+  'about',
+  'into',
+  'after',
+  'before',
+  'without',
+  'between',
+  'through',
+  'during',
+  'off',
+  'out',
+  'up',
+  // Auxiliary verbs.
+  'was',
+  'were',
+  'will',
+  'would',
+  'could',
+  'should',
+  'shall',
+  'might',
+  'must',
+  'been',
+  'being',
+  'did',
+  'done',
+  // Adverbs.
+  'only',
+  'just',
+  'now',
+  'also',
+  'too',
+  'very',
+  'still',
+  // Contractions.
+  "don't",
+  "doesn't",
+  "didn't",
+  "can't",
+  "won't",
+  "isn't",
+  "aren't",
+  "i'm",
+  "you're",
+  "it's",
+  "let's",
+  "that's",
+  "i'll",
+  "we're",
+  "they're",
+];
+
 export const ENGLISH_HINTS: ReadonlySet<string> = new Set([
   'the',
   'a',
@@ -143,6 +245,7 @@ export const ENGLISH_HINTS: ReadonlySet<string> = new Set([
   'of',
   'to',
   'it',
+  ...ENGLISH_FUNCTION_WORDS,
 ]);
 
 /** How many of each language's common words a message holds. */
