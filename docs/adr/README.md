@@ -130,9 +130,9 @@ old one.
 | [0115](0115-the-demo-shop-reads-a-product-name-written-with-a-hyphen.md) | The demo-shop reads a product name written with a hyphen | Accepted |
 | [0116](0116-a-budget-for-the-whole-list-is-honoured-or-disclosed.md) | A budget for the whole list is honoured or disclosed | Accepted |
 | [0117](0117-the-demo-shop-reads-a-one-word-product-name-written-as-two.md) | The demo-shop reads a one-word product name written as two | Accepted |
-| [0118](0118-the-demo-shop-reads-a-message-without-a-language-hint-by-its-endings.md) | The demo-shop reads a message without a language hint by its endings | Accepted |
+| [0118](0118-the-demo-shop-reads-a-message-without-a-language-hint-by-its-endings.md) | The demo-shop reads a message without a language hint by its endings | Accepted; amended by 0120 |
 | [0119](0119-card-number-applies-when-a-message-gives-a-card-number.md) | card-number applies when a message gives a card number | Accepted |
-| [0120](0120-the-demo-shop-counts-english-function-words-as-hints.md) | The demo-shop counts English function words as hints | Proposed |
+| [0120](0120-the-demo-shop-counts-english-function-words-as-hints.md) | The demo-shop counts English function words as hints | Accepted |
 
 ## Template
 

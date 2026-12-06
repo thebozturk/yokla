@@ -1,6 +1,6 @@
 # 0120. The demo-shop counts English function words as hints
 
-Status: Proposed · Date: 2026-12-06
+Status: Accepted · Date: 2026-12-06
 
 ## Context
 
