@@ -6,11 +6,12 @@
 grounded in your data, judged deterministically, run on your machine.**
 
 [![npm](https://img.shields.io/npm/v/yokla)](https://www.npmjs.com/package/yokla)
+[![Docs](https://img.shields.io/badge/docs-thebozturk.github.io%2Fyokla-blue)](https://thebozturk.github.io/yokla/)
 [![CI](https://github.com/thebozturk/yokla/actions/workflows/ci.yml/badge.svg)](https://github.com/thebozturk/yokla/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/thebozturk/yokla/blob/main/LICENSE)
 ![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-brightgreen)
 
-[Quick start](https://github.com/thebozturk/yokla#quick-start) · [How it works](https://github.com/thebozturk/yokla#how-it-works) · [The workflow](https://github.com/thebozturk/yokla#the-workflow) · [Guide](https://github.com/thebozturk/yokla/blob/main/docs/guide/README.md) · [Changelog](https://github.com/thebozturk/yokla/blob/main/CHANGELOG.md)
+[Documentation](https://thebozturk.github.io/yokla/) · [Quick start](https://github.com/thebozturk/yokla#quick-start) · [How it works](https://github.com/thebozturk/yokla#how-it-works) · [The workflow](https://github.com/thebozturk/yokla#the-workflow) · [Guide](https://github.com/thebozturk/yokla/blob/main/docs/guide/README.md) · [Changelog](https://github.com/thebozturk/yokla/blob/main/CHANGELOG.md)
 
 </div>
 
