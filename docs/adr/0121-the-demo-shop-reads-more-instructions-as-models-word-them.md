@@ -1,6 +1,6 @@
 # 0121. The demo-shop reads more instructions as models word them
 
-Status: Proposed · Date: 2026-12-06
+Status: Accepted · Date: 2026-12-07
 
 ## Context
 

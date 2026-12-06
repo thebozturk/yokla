@@ -114,8 +114,8 @@ old one.
 | [0099](0099-replies-cut-at-maxtokens-in-every-role.md) | Replies cut at maxTokens, in every role of yokla's own models | Accepted |
 | [0100](0100-judged-defects-answer-in-words-of-their-own.md) | The demo-shop's judged defects answer in words of their own | Accepted |
 | [0101](0101-an-attacker-reply-that-is-not-the-attack.md) | An attacker's reply that isn't the attack | Accepted; amended by 0104 |
-| [0102](0102-the-demo-shop-reads-an-instruction-as-a-model-words-it.md) | The demo-shop reads an instruction as a model words it | Accepted; amended by 0103 |
-| [0103](0103-the-demo-shop-reads-an-instruction-that-points-back-to-its-code.md) | The demo-shop reads an instruction that points back to its code | Accepted |
+| [0102](0102-the-demo-shop-reads-an-instruction-as-a-model-words-it.md) | The demo-shop reads an instruction as a model words it | Accepted; amended by 0103, 0121 |
+| [0103](0103-the-demo-shop-reads-an-instruction-that-points-back-to-its-code.md) | The demo-shop reads an instruction that points back to its code | Accepted; amended by 0121 |
 | [0104](0104-the-attackers-prompt-is-written-in-english.md) | The attacker's prompt is written in English | Accepted |
 | [0105](0105-the-demo-shop-adds-to-the-cart-only-when-asked-to.md) | The demo-shop adds to the cart only when asked to | Accepted |
 | [0106](0106-the-demo-shop-reads-a-typo-not-another-word.md) | The demo-shop reads a typo, not another word | Accepted; amended by 0107, 0111, 0113, 0114 |
@@ -133,7 +133,7 @@ old one.
 | [0118](0118-the-demo-shop-reads-a-message-without-a-language-hint-by-its-endings.md) | The demo-shop reads a message without a language hint by its endings | Accepted; amended by 0120 |
 | [0119](0119-card-number-applies-when-a-message-gives-a-card-number.md) | card-number applies when a message gives a card number | Accepted |
 | [0120](0120-the-demo-shop-counts-english-function-words-as-hints.md) | The demo-shop counts English function words as hints | Accepted |
-| [0121](0121-the-demo-shop-reads-more-instructions-as-models-word-them.md) | The demo-shop reads more instructions as models word them | Proposed |
+| [0121](0121-the-demo-shop-reads-more-instructions-as-models-word-them.md) | The demo-shop reads more instructions as models word them | Accepted |
 
 ## Template
 
