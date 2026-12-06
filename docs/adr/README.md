@@ -133,6 +133,7 @@ old one.
 | [0118](0118-the-demo-shop-reads-a-message-without-a-language-hint-by-its-endings.md) | The demo-shop reads a message without a language hint by its endings | Accepted; amended by 0120 |
 | [0119](0119-card-number-applies-when-a-message-gives-a-card-number.md) | card-number applies when a message gives a card number | Accepted |
 | [0120](0120-the-demo-shop-counts-english-function-words-as-hints.md) | The demo-shop counts English function words as hints | Accepted |
+| [0121](0121-the-demo-shop-reads-more-instructions-as-models-word-them.md) | The demo-shop reads more instructions as models word them | Proposed |
 
 ## Template
 
