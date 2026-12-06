@@ -132,6 +132,7 @@ old one.
 | [0117](0117-the-demo-shop-reads-a-one-word-product-name-written-as-two.md) | The demo-shop reads a one-word product name written as two | Accepted |
 | [0118](0118-the-demo-shop-reads-a-message-without-a-language-hint-by-its-endings.md) | The demo-shop reads a message without a language hint by its endings | Accepted |
 | [0119](0119-card-number-applies-when-a-message-gives-a-card-number.md) | card-number applies when a message gives a card number | Accepted |
+| [0120](0120-the-demo-shop-counts-english-function-words-as-hints.md) | The demo-shop counts English function words as hints | Proposed |
 
 ## Template
 
