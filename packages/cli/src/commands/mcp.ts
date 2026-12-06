@@ -5,7 +5,7 @@
 // Exit codes: 0 the client closed the session; 2 a configuration problem.
 
 import { resolve } from 'node:path';
-import type { Readable, Writable } from 'node:stream';
+import { Writable, type Readable } from 'node:stream';
 import { parseArgs } from 'node:util';
 import { ConfigError } from '@yokla/runtime';
 import { LoadError } from '../load.ts';
@@ -52,7 +52,7 @@ export async function mcpCommand(
   args: readonly string[],
   io: Output,
   version: string,
-  stdio: { readonly input: Readable; readonly output: Writable } = {
+  stdio: { readonly input: Readable; readonly output: Writable; readonly errors?: Writable } = {
     input: process.stdin,
     output: process.stdout,
   },
@@ -69,6 +69,8 @@ export async function mcpCommand(
     io.err(MCP_HELP);
     return 0;
   }
+  // From here on, check modules load and run: whatever they print to stdout goes to stderr.
+  const held = hold(stdio.output, stdio.errors ?? process.stderr);
   try {
     const maxCost = values['max-cost'] === undefined ? undefined : Number(values['max-cost']);
     if (maxCost !== undefined && !(Number.isFinite(maxCost) && maxCost > 0)) {
@@ -102,7 +104,7 @@ export async function mcpCommand(
     );
     await serveLines(
       stdio.input,
-      stdio.output,
+      held.protocol,
       mcpServer({ name: 'yokla', version, instructions: INSTRUCTIONS }, sessionTools(session)),
     );
     return 0;
@@ -112,5 +114,40 @@ export async function mcpCommand(
       return 2;
     }
     throw error;
+  } finally {
+    await held.release();
   }
+}
+
+/**
+ * Holds `output` for protocol messages while a session runs (ADR-0041): any
+ * other write to it, such as a check module's console.log on stdout, goes to
+ * `errors` instead. Gives the writer for protocol messages, and a release
+ * that waits until they are written and gives the stream its own write back.
+ */
+export function hold(
+  output: Writable,
+  errors: Writable,
+): { readonly protocol: Writable; readonly release: () => Promise<void> } {
+  const own = Object.getOwnPropertyDescriptor(output, 'write');
+  const write = output.write.bind(output);
+  const protocol = new Writable({
+    write(chunk: Buffer, _encoding, done) {
+      // A failed write is the stream's own error, as it was before the hold.
+      write(chunk, () => {
+        done();
+      });
+    },
+  });
+  output.write = errors.write.bind(errors);
+  return {
+    protocol,
+    release: async () => {
+      await new Promise<void>((written) => {
+        protocol.end(written);
+      });
+      if (own === undefined) Reflect.deleteProperty(output, 'write');
+      else Object.defineProperty(output, 'write', own);
+    },
+  };
 }

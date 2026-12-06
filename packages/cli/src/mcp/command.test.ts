@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { describe, expect, it } from 'vitest';
-import { mcpCommand } from '../commands/mcp.ts';
+import { hold, mcpCommand } from '../commands/mcp.ts';
 import { loadFiles } from '../prepare.ts';
 
 const PROFILE = `version: 1
@@ -29,6 +29,19 @@ function workspace(profile: string): string {
   writeFileSync(join(dir, 'cases', 'a.yaml'), CASE('a'));
   return dir;
 }
+
+/** Everything a stream gives, as it comes. */
+function collect(stream: PassThrough): string[] {
+  const chunks: string[] = [];
+  stream.on('data', (chunk: Buffer) => chunks.push(chunk.toString('utf8')));
+  return chunks;
+}
+
+/** Lets streams pass on what was written to them. */
+const settle = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 function capture() {
   const err: string[] = [];
@@ -57,15 +70,18 @@ describe('yokla mcp (ADR-0041)', () => {
     const dir = workspace(PROFILE + PROXY);
     const input = new PassThrough();
     const output = new PassThrough();
-    const written: string[] = [];
-    output.on('data', (chunk: Buffer) => written.push(chunk.toString('utf8')));
+    const errors = new PassThrough();
+    const written = collect(output);
+    const strayed = collect(errors);
     const { io, err } = capture();
     const served = mcpCommand(
       ['--profile', join(dir, 'yokla.profile.yaml'), '--max-cost', '0.5'],
       io,
       '1.2.3',
-      { input, output },
+      { input, output, errors },
     );
+    // What else writes to the output while the session runs goes to errors.
+    output.write('a check module prints\n');
     input.write(
       '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}\n',
     );
@@ -91,6 +107,25 @@ describe('yokla mcp (ADR-0041)', () => {
       result: { structuredContent: { cases: [{ id: 'a', turns: 1 }] } },
     });
     expect(err).toEqual(['yokla mcp: serving 1 cases of t over stdio, capped at 0.5 USD']);
+    await settle();
+    expect(strayed).toEqual(['a check module prints\n']);
+    // The session gives the output its own write back.
+    expect(Object.hasOwn(output, 'write')).toBe(false);
+  });
+
+  it('gives the output back when the files fail to load', async () => {
+    const output = new PassThrough();
+    const missing = join(mkdtempSync(join(tmpdir(), 'yokla-mcp-command-')), 'missing.yaml');
+    const failed = capture();
+    expect(
+      await mcpCommand(['--profile', missing, '--max-cost', '1'], failed.io, '0', {
+        input: new PassThrough(),
+        output,
+        errors: new PassThrough(),
+      }),
+    ).toBe(2);
+    expect(failed.err).toHaveLength(1);
+    expect(Object.hasOwn(output, 'write')).toBe(false);
   });
 
   it("serves a session that can't spend without a cap", async () => {
@@ -116,5 +151,41 @@ describe('yokla mcp (ADR-0041)', () => {
     });
     // A directory loads its files in name order; a file it holds isn't loaded twice.
     expect(prepared.cases.map((c) => c.id)).toEqual(['a-min', 'a', 'b-min']);
+  });
+});
+
+describe('hold (ADR-0041)', () => {
+  it('sends every other write to errors, protocol messages to the output, then lets go', async () => {
+    const output = new PassThrough();
+    const errors = new PassThrough();
+    const written = collect(output);
+    const strayed = collect(errors);
+    const held = hold(output, errors);
+    output.write('printed\n');
+    held.protocol.write('{"jsonrpc":"2.0","id":1}\n');
+    held.protocol.write('{"jsonrpc":"2.0","id":2}\n');
+    await held.release();
+    output.write('after\n');
+    await settle();
+    expect(written.join('')).toBe('{"jsonrpc":"2.0","id":1}\n{"jsonrpc":"2.0","id":2}\nafter\n');
+    expect(strayed).toEqual(['printed\n']);
+  });
+
+  it('restores a write the output had of its own', async () => {
+    const output = new PassThrough();
+    const seen: string[] = [];
+    output.write = (chunk: unknown): boolean => {
+      seen.push(String(chunk));
+      return true;
+    };
+    const errors = new PassThrough();
+    const strayed = collect(errors);
+    const held = hold(output, errors);
+    output.write('held\n');
+    await held.release();
+    output.write('own\n');
+    await settle();
+    expect(strayed).toEqual(['held\n']);
+    expect(seen).toEqual(['own\n']);
   });
 });

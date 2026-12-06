@@ -874,7 +874,8 @@ or which files to read.
 - Every run writes its results under `--out`, and the tools return its run
   id. The other tools take that id.
 - stdout carries protocol messages only; what yokla would print goes to
-  stderr.
+  stderr, and so does what a check module prints to stdout, such as a
+  `console.log`.
 
 **Cost.** A session that can spend needs `--max-cost`: one whose profile
 has a model proxy with upstreams or spans, or whose configuration has a

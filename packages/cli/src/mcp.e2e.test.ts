@@ -8,7 +8,8 @@
 // regression; a shop that breaks the response contract instead shows the
 // regressions. A second session shows the cost cap refusing a run. The child
 // runs behind the network guard, loaded with --import, and stdout carries
-// protocol messages only.
+// protocol messages only, even in a third session whose check module prints
+// to stdout.
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -120,7 +121,13 @@ class Client {
       buffered = parts.pop() ?? '';
       for (const line of parts.filter((part) => part !== '')) {
         this.lines.push(line);
-        const answer: unknown = JSON.parse(line);
+        // A line that isn't JSON fails the stdout tests below, not this handler.
+        let answer: unknown;
+        try {
+          answer = JSON.parse(line);
+        } catch {
+          continue;
+        }
         const id = Number(field(answer, 'id'));
         const error = field(answer, 'error');
         this.#pending.get(id)?.({
@@ -187,13 +194,29 @@ function profile(): string {
 }
 
 const config = join(dir, 'yokla.config.yaml');
-const session = (maxCost: string) => [
+const CONFIG = 'version: 1\nprices:\n  fake:\n    demo-writer-1: { input: 1, output: 2 }\n';
+const noisyConfig = join(dir, 'yokla.noisy.config.yaml');
+/** A check module that prints to stdout as it loads and as it runs, and passes. */
+const NOISY_CHECK = `console.log('noisy check: loaded');
+process.stdout.write('noisy check: written\\n');
+export default {
+  api: 1,
+  id: 'noisy',
+  description: 'Prints to stdout and passes.',
+  dimension: 'noisy',
+  run() {
+    console.log('noisy check: ran');
+    return { findings: [{ verdict: 'pass', message: 'printed' }] };
+  },
+};
+`;
+const session = (maxCost: string, configFile = config) => [
   '--profile',
   join(dir, 'yokla.profile.yaml'),
   '--cases',
   casesDir,
   '--config',
-  config,
+  configFile,
   '--target-url',
   `http://127.0.0.1:${String(shopPort)}/v1/chat`,
   '--proxy-url',
@@ -212,6 +235,8 @@ let unknownTool: Answer | undefined;
 let badArguments: unknown;
 let client: Client | undefined;
 let capped: unknown[] = [];
+let noisy: Client | undefined;
+let noisyRun: unknown;
 let exitCode: number | null = null;
 
 beforeAll(async () => {
@@ -221,10 +246,9 @@ beforeAll(async () => {
   mkdirSync(casesDir);
   cpSync(join(DEMO, 'cases', 'acceptance.yaml'), join(casesDir, 'acceptance.yaml'));
   cpSync(join(DEMO, 'cases-shrink', 'shrink.yaml'), join(casesDir, 'shrink.yaml'));
-  writeFileSync(
-    config,
-    'version: 1\nprices:\n  fake:\n    demo-writer-1: { input: 1, output: 2 }\n',
-  );
+  writeFileSync(config, CONFIG);
+  writeFileSync(join(dir, 'noisy-check.mjs'), NOISY_CHECK);
+  writeFileSync(noisyConfig, `${CONFIG}checks: [./noisy-check.mjs]\n`);
   providerUrl = (await start('src/provider-main.ts', ['--port', '0'])).url;
   profile();
   const proxyLines: string[] = [];
@@ -279,6 +303,12 @@ beforeAll(async () => {
     await small.call('list_cases'),
   ];
   await small.close();
+
+  // A third session, whose check module prints to stdout.
+  noisy = new Client(session('1', noisyConfig));
+  await noisy.request('initialize', { protocolVersion: '2025-11-25' });
+  noisyRun = await noisy.call('run_cases', { cases: ['tents-tr'] });
+  await noisy.close();
 }, 600_000);
 
 afterAll(async () => {
@@ -418,6 +448,18 @@ describe('yokla mcp against the demo-shop (ADR-0041)', () => {
     expect(client?.stderr.join('')).toContain(
       'yokla mcp: serving 22 cases of demo-shop over stdio, capped at 1 USD',
     );
+  });
+
+  it("sends what a check module prints to stdout to stderr, keeping stdout the protocol's", () => {
+    expect(field(noisyRun, 'statuses')).toEqual({ pass: 1 });
+    expect(noisy?.lines.length).toBeGreaterThan(0);
+    for (const line of noisy?.lines ?? []) {
+      expect(JSON.parse(line)).toMatchObject({ jsonrpc: '2.0' });
+    }
+    const stderr = noisy?.stderr.join('') ?? '';
+    for (const printed of ['noisy check: loaded', 'noisy check: written', 'noisy check: ran']) {
+      expect(stderr).toContain(printed);
+    }
   });
 
   // Last, so it sees the traffic of everything above.
