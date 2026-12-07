@@ -1,6 +1,6 @@
 # 0124. Catalog products an answer names, when the conversation prices none
 
-Status: Proposed · Date: 2026-12-07
+Status: Accepted · Date: 2026-12-07
 
 ## Context
 
@@ -54,6 +54,12 @@ them. That is why its rejected alternative would fail them.
 - **The check then applies when the answer names at least one priced
   catalog product.** When it names none, the check doesn't apply, as
   today.
+  - *Clarified while building:* the answer is this turn's. A product that
+    only an earlier answer names doesn't count.
+  - *Clarified while building:* no product of the conversation can be
+    among them. A product of the conversation that the catalog holds takes
+    the catalog's price when its evidence gives none, so the conversation
+    would then have a priced product.
 - **It needs a catalog with names** (ADR-0044). Without one, nothing
   changes.
 - **When a product of the conversation has a price, nothing changes.**
@@ -63,6 +69,9 @@ them. That is why its rejected alternative would fail them.
   multiplied by a stated quantity,** as a catalog price isn't in ADR-0122.
   - An amount it grounds is a part of a total (ADR-0022).
   - Where both currencies are known, they must agree.
+  - *Clarified while building:* the named products' prices come where
+    returned prices do, before the user's amounts. So an amount that is
+    both a named product's price and the user's is a part of a total.
 - **The other groundings are unchanged:** the user's amounts, campaigns,
   policy sources and price sources.
 
@@ -75,6 +84,8 @@ them. That is why its rejected alternative would fail them.
   names, the reason says what was missing: "no product in the
   conversation has a price, and the answer names no priced catalog
   product". Without such a catalog, the reason stays as it is.
+  - *Clarified while building:* such a catalog has at least one priced
+    row with a name in the case's language.
 
 ### Measured before this ADR
 
@@ -147,6 +158,9 @@ language pack, on saved results.
     today's reason.
 - **The real answer, verbatim:** the travel adapter's answer, against a
   catalog that holds it.
+  - *Clarified while building:* the reorder answer is replayed too. Its
+    $24 is a price source, which the pass doesn't name, while it names
+    the resistance band set for "$29" and "$29.00".
 - **Input-mutation tests:**
   - removing the product's name from the answer makes the check not
     apply;
@@ -188,6 +202,9 @@ language pack, on saved results.
   (ADR-0020).
 - **The checks guide, design §10's table and §20, and the profile guide's
   catalog row say what the rule does.**
+  - *Clarified while building:* so do the profile guide's `priceSources`
+    row, the catalog's `name` field description and the ecommerce pack's
+    README. That README also gained ADR-0122's rule, which it lacked.
 
 ## Alternatives considered
 
