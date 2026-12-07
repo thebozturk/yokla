@@ -1,6 +1,6 @@
 # 0123. A catalog read from one JSON document
 
-Status: Proposed · Date: 2026-12-07
+Status: Accepted · Date: 2026-12-07
 
 ## Context
 
