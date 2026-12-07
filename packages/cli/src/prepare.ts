@@ -25,6 +25,7 @@ import {
   loadCases,
   loadConfig,
   loadProfile,
+  profileSha256,
   readCaseSchemas,
   withContract,
 } from './load.ts';
@@ -159,7 +160,11 @@ function validated<T>(what: string, schema: z.ZodType<T>, value: unknown): T {
 /** The same as loadFiles, from objects (ADR-0093). */
 export async function projectOf(objects: ProjectObjects): Promise<Project> {
   const dir = resolve(objects.dir);
-  const profile = withContract(validated('profile', schemas.profile, objects.profile), dir, dir);
+  const { profile, contractText } = withContract(
+    validated('profile', schemas.profile, objects.profile),
+    dir,
+    dir,
+  );
   refuseUnapproved(profile, 'profile');
   const cases = validated('cases', schemas.caseFile, {
     version: 1,
@@ -175,7 +180,7 @@ export async function projectOf(objects: ProjectObjects): Promise<Project> {
   );
   return {
     profile,
-    profileSha256: createHash('sha256').update(JSON.stringify(objects.profile)).digest('hex'),
+    profileSha256: profileSha256(JSON.stringify(objects.profile), contractText),
     dir,
     cases,
     casePaths: [],

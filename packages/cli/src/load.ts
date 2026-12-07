@@ -48,11 +48,15 @@ function parseFile<T>(path: string, schema: z.ZodType<T>, cwd: string): { value:
   return { value: result.value, text };
 }
 
-/** A rule with its schemaFile read, relative to `dir`, into schema (ADR-0030). */
-function readSchemaRule(rule: SchemaRule, dir: string, cwd: string): SchemaRule {
-  if (rule.schemaFile === undefined) return rule;
-  const { value } = parseFile(resolve(dir, rule.schemaFile), JsonSchemaValue, cwd);
-  return { at: rule.at, schema: value };
+/** A rule with its schemaFile read, relative to `dir`, into schema (ADR-0030), and the file's text. */
+function readSchemaRule(
+  rule: SchemaRule,
+  dir: string,
+  cwd: string,
+): { rule: SchemaRule; text: string | undefined } {
+  if (rule.schemaFile === undefined) return { rule, text: undefined };
+  const { value, text } = parseFile(resolve(dir, rule.schemaFile), JsonSchemaValue, cwd);
+  return { rule: { at: rule.at, schema: value }, text };
 }
 
 /** A turn's expectations with the files of their schemas read. */
@@ -67,7 +71,7 @@ function readTurnSchemas<E extends Readonly<Record<string, unknown>> | undefined
     ...expect,
     schema: SchemaRule.array()
       .parse(rules)
-      .map((rule) => readSchemaRule(rule, dir, cwd)),
+      .map((rule) => readSchemaRule(rule, dir, cwd).rule),
   };
 }
 
@@ -91,17 +95,43 @@ export function readCaseSchemas(testCase: Case, dir: string, cwd: string): Case 
   };
 }
 
-/** The profile with the file of its response contract read (ADR-0030). */
-export function withContract(profile: Profile, dir: string, cwd: string): Profile {
+/**
+ * The profile with the file of its response contract read (ADR-0030), and that file's text,
+ * when the contract is in a file of its own.
+ */
+export function withContract(
+  profile: Profile,
+  dir: string,
+  cwd: string,
+): { profile: Profile; contractText: string | undefined } {
   const { target } = profile;
   const contract = target.response.schema;
-  if (contract === undefined) return profile;
-  const schema = readSchemaRule(contract, dir, cwd);
+  if (contract === undefined) return { profile, contractText: undefined };
+  const { rule: schema, text: contractText } = readSchemaRule(contract, dir, cwd);
   // Each adapter on its own, so the target keeps its own type.
   if (target.adapter === 'websocket') {
-    return { ...profile, target: { ...target, response: { ...target.response, schema } } };
+    return {
+      profile: { ...profile, target: { ...target, response: { ...target.response, schema } } },
+      contractText,
+    };
   }
-  return { ...profile, target: { ...target, response: { ...target.response, schema } } };
+  return {
+    profile: { ...profile, target: { ...target, response: { ...target.response, schema } } },
+    contractText,
+  };
+}
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
+/**
+ * The profile's hash (ADR-0125): the SHA-256 of its own text, the file's or its JSON's. With a
+ * contract file, the SHA-256 of two lines: that hash, and the contract file's SHA-256.
+ */
+export function profileSha256(own: string, contractText: string | undefined): string {
+  const hash = sha256(own);
+  return contractText === undefined ? hash : sha256(`${hash}\n${sha256(contractText)}\n`);
 }
 
 export interface LoadedProfile {
@@ -115,10 +145,10 @@ export interface LoadedProfile {
 export function loadProfile(path: string, cwd: string = process.cwd()): LoadedProfile {
   const absolute = resolve(cwd, path);
   const { value, text } = parseFile(absolute, schemas.profile, cwd);
-  const profile = withContract(value, dirname(absolute), cwd);
+  const { profile, contractText } = withContract(value, dirname(absolute), cwd);
   return {
     profile,
-    sha256: createHash('sha256').update(text).digest('hex'),
+    sha256: profileSha256(text, contractText),
     dir: dirname(absolute),
     path: absolute,
   };

@@ -218,6 +218,10 @@ describe('loadProject (ADR-0093)', () => {
   });
 });
 
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
 describe('projectFrom (ADR-0093)', () => {
   it('takes a profile, cases and a configuration as objects', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'yokla-api-objects-'));
@@ -260,6 +264,37 @@ describe('projectFrom (ADR-0093)', () => {
     expect(project.cases[0]?.turns[0]?.expect?.schema).toEqual([
       { at: '$', schema: { type: 'object' } },
     ]);
+  });
+
+  it("hashes a contract file with the profile's JSON (ADR-0125)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'yokla-api-objects-'));
+    const withFile = {
+      ...PROFILE,
+      target: {
+        ...PROFILE.target,
+        response: { text: '$.answer', schema: { schemaFile: 'answer.json' } },
+      },
+    };
+    const inline = {
+      ...PROFILE,
+      target: {
+        ...PROFILE.target,
+        response: { text: '$.answer', schema: { schema: { type: 'object' } } },
+      },
+    };
+    const hashOf = async (profile: object) =>
+      (await projectFrom({ profile, cases: [CASE], dir })).profileSha256;
+    const contract = '{"type": "object"}';
+    const stricter = '{"type": "object", "required": ["answer"]}';
+    writeFileSync(join(dir, 'answer.json'), contract);
+    const first = await hashOf(withFile);
+    expect(first).toBe(sha256(`${sha256(JSON.stringify(withFile))}\n${sha256(contract)}\n`));
+    expect(await hashOf(withFile)).toBe(first);
+    writeFileSync(join(dir, 'answer.json'), stricter);
+    const changed = await hashOf(withFile);
+    expect(changed).toBe(sha256(`${sha256(JSON.stringify(withFile))}\n${sha256(stricter)}\n`));
+    expect(changed).not.toBe(first);
+    expect(await hashOf(inline)).toBe(sha256(JSON.stringify(inline)));
   });
 
   it('loads the check modules the configuration names, relative to dir', async () => {

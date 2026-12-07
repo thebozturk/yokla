@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Results, RESULTS_SCHEMA_ID } from '@yokla/core';
 import { ProxyControl } from '@yokla/runtime';
-import { describe, expect, it } from 'vitest';
+import { startTestServer, type TestServer } from '@yokla/runtime/testing';
+import { afterAll, describe, expect, it } from 'vitest';
 import { LoadError, loadCases, loadProfile } from './load.ts';
 import { baselineCommand } from './commands/baseline.ts';
 import { gateCommand } from './commands/gate.ts';
@@ -55,7 +57,7 @@ describe('loading', () => {
     const dir = workspace({ 'yokla.profile.yaml': PROFILE });
     const loaded = loadProfile(join(dir, 'yokla.profile.yaml'));
     expect(loaded.profile.target.name).toBe('t');
-    expect(loaded.sha256).toMatch(/^[a-f0-9]{64}$/u);
+    expect(loaded.sha256).toBe(sha256(PROFILE));
     expect(loaded.dir).toBe(dir);
   });
 
@@ -165,6 +167,97 @@ describe('loading', () => {
 /** A cassette file of this schema, with no calls (ADR-0040). */
 const cassette = (schema: string) =>
   `{"schema":"${schema}","profileSha256":"${'a'.repeat(64)}","recordedAt":"2026-11-15T12:00:00.000Z","calls":[]}`;
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
+/** The profile with its response contract in a file of its own (ADR-0030). */
+const WITH_CONTRACT_FILE = PROFILE.replace(
+  'response: { text: $.answer }',
+  'response: { text: $.answer, schema: { schemaFile: reply.json } }',
+);
+const CONTRACT = '{ "type": "object", "required": ["answer"] }';
+const STRICTER =
+  '{ "type": "object", "required": ["answer"], "properties": { "answer": { "type": "string" } } }';
+
+describe("the profile's hash (ADR-0125)", () => {
+  it('is the SHA-256 of the profile file, with the contract inline or with none', () => {
+    const inline = PROFILE.replace(
+      'response: { text: $.answer }',
+      // A function, so the $' in the replacement is taken as it is.
+      () => "response: { text: $.answer, schema: { at: '$', schema: { type: object } } }",
+    );
+    const dir = workspace({ 'none.yaml': PROFILE, 'inline.yaml': inline });
+    expect(loadProfile(join(dir, 'none.yaml')).sha256).toBe(sha256(PROFILE));
+    expect(loadProfile(join(dir, 'inline.yaml')).sha256).toBe(sha256(inline));
+  });
+
+  it("covers a contract file: two lines, the profile file's hash and the contract file's", () => {
+    const dir = workspace({ 'yokla.profile.yaml': WITH_CONTRACT_FILE, 'reply.json': CONTRACT });
+    const path = join(dir, 'yokla.profile.yaml');
+    const first = loadProfile(path).sha256;
+    expect(first).toBe(sha256(`${sha256(WITH_CONTRACT_FILE)}\n${sha256(CONTRACT)}\n`));
+    expect(loadProfile(path).sha256).toBe(first);
+
+    writeFileSync(join(dir, 'reply.json'), STRICTER);
+    const changed = loadProfile(path).sha256;
+    expect(changed).toBe(sha256(`${sha256(WITH_CONTRACT_FILE)}\n${sha256(STRICTER)}\n`));
+    expect(changed).not.toBe(first);
+
+    writeFileSync(join(dir, 'reply.json'), CONTRACT);
+    expect(loadProfile(path).sha256).toBe(first);
+  });
+
+  describe('a run whose only change is the contract file', () => {
+    const servers: TestServer[] = [];
+    afterAll(async () => {
+      await Promise.all(servers.splice(0).map((server) => server.close()));
+    });
+
+    it('gives the gate a baseline from another profile', async () => {
+      const server = await startTestServer({
+        onHttp: (request, response) => {
+          request.resume();
+          request.on('end', () => {
+            response.writeHead(200, { 'content-type': 'application/json' });
+            response.end(JSON.stringify({ answer: 'Merhaba!' }));
+          });
+        },
+      });
+      servers.push(server);
+      const url = `${server.url.replace(/^ws/u, 'http')}/chat`;
+      const dir = workspace({
+        'yokla.profile.yaml': WITH_CONTRACT_FILE.replace('http://127.0.0.1:1/chat', url),
+        'reply.json': CONTRACT,
+        'cases/a.yaml': CASES.replace(
+          'turns: [{ user: merhaba }]',
+          'turns: [{ user: merhaba, expect: { answer: { notEmpty: true } } }]',
+        ),
+      });
+      const runTo = async (out: string) => {
+        const { io, err } = capture();
+        const args = ['run', '--profile', join(dir, 'yokla.profile.yaml'), '--out', join(dir, out)];
+        expect({ code: await main(args, io), err }).toEqual({ code: 0, err: [] });
+      };
+      const gateOn = (results: string) => {
+        const { io, out } = capture();
+        expect(gateCommand(['--results', join(dir, results)], io, dir)).toBe(0);
+        return out;
+      };
+      const notice = '  notice: the baseline was made with another profile';
+
+      await runTo('one.json');
+      expect(baselineCommand(['--results', join(dir, 'one.json')], capture().io, dir)).toBe(0);
+      await runTo('same.json');
+      expect(gateOn('same.json')).not.toContain(notice);
+
+      writeFileSync(join(dir, 'reply.json'), STRICTER);
+      await runTo('two.json');
+      expect(gateOn('two.json')).toContain(notice);
+    });
+  });
+});
 
 describe('yokla', () => {
   it('prints its version and help', async () => {
