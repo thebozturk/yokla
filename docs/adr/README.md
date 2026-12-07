@@ -137,6 +137,7 @@ old one.
 | [0122](0122-the-price-of-a-catalog-product-a-sentence-names.md) | The price of a catalog product a sentence names | Accepted; amended by 0124 |
 | [0123](0123-a-catalog-read-from-one-json-document.md) | A catalog read from one JSON document | Accepted |
 | [0124](0124-catalog-products-an-answer-names-when-the-conversation-prices-none.md) | Catalog products an answer names, when the conversation prices none | Accepted |
+| [0125](0125-the-profile-hash-covers-its-contract-file.md) | The profile's hash covers its contract file | Proposed |
 
 ## Template
 
