@@ -1,6 +1,6 @@
 # 0122. The price of a catalog product a sentence names
 
-Status: Proposed · Date: 2026-12-07
+Status: Accepted · Date: 2026-12-07
 
 ## Context
 
@@ -48,6 +48,9 @@ ADR-0061's full names nor ADR-0027's starts would name it.
 - **The conversation's products are left out.** A product returned or seen
   in the conversation has the price the evidence gives. The snapshot can be
   older (ADR-0026).
+  - *Clarified while building:* they are matched to catalog products by
+    id, as the evidence is completed from the catalog. A product of the
+    conversation without an id leaves no catalog product out.
 - **The price must match exactly,** as everywhere in the check. Where both
   currencies are known, they must agree.
 - **A catalog price isn't multiplied by a stated quantity.** Measured: the
@@ -73,6 +76,9 @@ ADR-0061's full names nor ADR-0027's starts would name it.
   "coolers" names nothing, and "bear-resistant" isn't "bear".
 - **The names are read once per language per run,** as `stock-claim` reads
   them (ADR-0061).
+  - *Clarified while building:* where the sentence names several catalog
+    products at the amount's price, the first in the catalog's order
+    grounds it, and the pass names that one.
 
 ### What it reports
 

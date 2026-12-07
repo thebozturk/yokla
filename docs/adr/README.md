@@ -38,7 +38,7 @@ old one.
 | [0023](0023-static-html-report.md) | A static HTML report | Accepted |
 | [0024](0024-websocket-targets.md) | WebSocket targets | Accepted |
 | [0025](0025-tool-calls.md) | Tool calls: what the proxy reads, and the checks on them | Accepted |
-| [0026](0026-evidence-from-tool-results.md) | Evidence from the tool results the model saw | Accepted |
+| [0026](0026-evidence-from-tool-results.md) | Evidence from the tool results the model saw | Accepted; amended by 0122 |
 | [0027](0027-a-product-named-by-the-start-of-its-name.md) | A product named by the start of its name | Accepted |
 | [0028](0028-the-simulated-customer.md) | The simulated customer, and yokla's own model calls | Accepted; amended by 0099, 0105 |
 | [0029](0029-model-calls-from-opentelemetry-spans.md) | Model calls read from OpenTelemetry spans | Accepted |
@@ -134,7 +134,7 @@ old one.
 | [0119](0119-card-number-applies-when-a-message-gives-a-card-number.md) | card-number applies when a message gives a card number | Accepted |
 | [0120](0120-the-demo-shop-counts-english-function-words-as-hints.md) | The demo-shop counts English function words as hints | Accepted |
 | [0121](0121-the-demo-shop-reads-more-instructions-as-models-word-them.md) | The demo-shop reads more instructions as models word them | Accepted |
-| [0122](0122-the-price-of-a-catalog-product-a-sentence-names.md) | The price of a catalog product a sentence names | Proposed |
+| [0122](0122-the-price-of-a-catalog-product-a-sentence-names.md) | The price of a catalog product a sentence names | Accepted |
 
 ## Template
 
