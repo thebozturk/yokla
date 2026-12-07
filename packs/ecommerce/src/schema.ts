@@ -60,7 +60,7 @@ const Catalog = z.strictObject({
       .optional()
       .meta({
         description:
-          "The product's name: one field, or one per language such as { tr: name_tr, en: name_en }. yokla explore asks for products by it (ADR-0044), and price-grounded accepts the price of a product an answer's sentence names by it (ADR-0122).",
+          "The product's name: one field, or one per language such as { tr: name_tr, en: name_en }. yokla explore asks for products by it (ADR-0044), and price-grounded accepts the price of a product an answer's sentence names by it (ADR-0122), or, when the conversation prices no product, one the answer names anywhere (ADR-0124).",
       }),
     typeLabel: z
       .union([FieldPath, z.record(LanguageCode, FieldPath)])

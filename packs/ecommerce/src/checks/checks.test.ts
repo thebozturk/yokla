@@ -1886,12 +1886,6 @@ describe('price-grounded with a catalog product the sentence names (ADR-0122)', 
     expect(verdicts(judgeNamed('The cooler is $199.', nameless))).toEqual(['fail']);
   });
 
-  it('applies only when a product of the conversation has a price, as before', () => {
-    expect(verdicts(judgeNamed('The cooler is $199.', camping, []))).toEqual([
-      'n/a: no product in the conversation has a price',
-    ]);
-  });
-
   it('catches the word removed from the sentence, or the amount moved by a cent', () => {
     const base = 'The cooler is $199.';
     expect(verdicts(judgeNamed(base))).toEqual(['pass']);
@@ -1899,6 +1893,138 @@ describe('price-grounded with a catalog product the sentence names (ADR-0122)', 
       'fail',
     ]);
     expect(verdicts(judgeNamed(mutate(base, (t) => t.replace('$199', '$199.01'))))).toEqual([
+      'fail',
+    ]);
+  });
+});
+
+/** price-grounded on an English answer with no product in the conversation, with this catalog (ADR-0124). */
+const judgeBare = (
+  text: string,
+  catalog: EcommerceData['catalog'] = camping,
+  history: TurnView[] = [],
+) =>
+  priceGrounded(data({ catalog })).run(checkContext(answer(text), { lang: englishWords, history }));
+const NAMES_NONE =
+  'n/a: no product in the conversation has a price, and the answer names no priced catalog product';
+const ADAPTER = pricedRow(
+  'AR-1805',
+  'ACME Select Universal Travel Adapter with 65W GaN Charging',
+  49,
+  'USD',
+);
+
+describe('price-grounded with the catalog products an answer names, when the conversation prices none (ADR-0124)', () => {
+  it('grounds the price of a product the answer names in another sentence, and says which', () => {
+    expect(passMessage(judgeBare('The cooler stays home. It is $199.'))).toEqual([
+      'pass: 1 amount(s) match returned prices, campaigns or the user\'s own amounts; "$199" = product AR-1205 (ACME Journey 45L Hard Cooler), named in the answer as "cooler"',
+    ]);
+  });
+
+  it('names a product by its full name or by a word of its own, as a sentence does', () => {
+    expect(
+      passMessage(judgeBare('I found the ACME Journey 45L Hard Cooler. It is $199.'))[0],
+    ).toContain('named in the answer as "acme journey 45l hard cooler"');
+    expect(verdicts(judgeBare("The Cooler's lid shuts tight. It is $199."))).toEqual(['pass']);
+    // A name of shared and short words names its product only in full.
+    expect(verdicts(judgeBare('The ACME Journey Pad is here. It is $49.'))).toEqual(['pass']);
+  });
+
+  it('fails an invented amount in such an answer', () => {
+    expect(verdicts(judgeBare('The cooler stays home. It is $189.'))).toEqual(['fail']);
+    expect(verdicts(judgeBare('The cooler is $199, the webcam $60.'))).toEqual(['fail']);
+  });
+
+  it('grounds an amount at the price of any product the answer names, as a returned price does', () => {
+    expect(verdicts(judgeBare('The cooler is $34, and the headlamp is in stock.'))).toEqual([
+      'pass',
+    ]);
+  });
+
+  it('does not apply when the answer names no priced catalog product, and says so', () => {
+    expect(verdicts(judgeBare('That one is $199.'))).toEqual([NAMES_NONE]);
+    // "journey" is in several names, and "coolers" has another ending.
+    expect(verdicts(judgeBare('The Journey line starts at $199.'))).toEqual([NAMES_NONE]);
+    expect(verdicts(judgeBare('Coolers start at $199.'))).toEqual([NAMES_NONE]);
+    // A product only an earlier answer names doesn't count.
+    expect(verdicts(judgeBare('It is $199.', camping, [answer('The cooler is out.')]))).toEqual([
+      NAMES_NONE,
+    ]);
+  });
+
+  it('keeps the sentence rule when a product of the conversation has a price', () => {
+    expect(verdicts(judgeNamed('The cooler stays home. It is $199.'))).toEqual(['fail']);
+    expect(verdicts(judgeNamed('The cooler is $199.'))).toEqual(['pass']);
+  });
+
+  it('adds a named price into a total, and does not multiply it by a stated quantity', () => {
+    expect(
+      passMessage(judgeBare('The cooler is $199 and the headlamp $34: $233 together.'))[0],
+    ).toContain('"$233" = $199 + $34');
+    // The user wrote $199 too: a named price comes first, so it is still a part.
+    const asked = answer(
+      'The cooler is $199 and the headlamp $34: $233 together.',
+      [],
+      'is the cooler $199?',
+    );
+    const outcome = priceGrounded(data({ catalog: camping })).run(
+      checkContext(asked, { lang: englishWords }),
+    );
+    expect(verdicts(outcome)).toEqual(['pass']);
+    expect(verdicts(judgeBare('Two of the cooler come to $398.'))).toEqual(['fail']);
+  });
+
+  it("matches a named product's price only in its currency", () => {
+    const lira = catalogWith(pricedRow('AR-1205', 'ACME Journey 45L Hard Cooler', 199, 'TRY'));
+    expect(verdicts(judgeBare('The cooler is out. It is $199.', lira))).toEqual(['fail']);
+    const unknown = catalogWith(pricedRow('AR-1205', 'ACME Journey 45L Hard Cooler', 199));
+    expect(verdicts(judgeBare('The cooler is out. It is $199.', unknown))).toEqual(['pass']);
+  });
+
+  it('keeps the old reason without a catalog, or without names in it', () => {
+    const noPrice = 'n/a: no product in the conversation has a price';
+    const without = priceGrounded(data()).run(
+      checkContext(answer('The cooler is $199.'), { lang: englishWords }),
+    );
+    expect(verdicts(without)).toEqual([noPrice]);
+    const nameless = catalogWith(pricedRow('AR-1205', undefined, 199, 'USD'));
+    expect(verdicts(judgeBare('The cooler is $199.', nameless))).toEqual([noPrice]);
+  });
+
+  it('replays the real answer that priced the travel adapter a sentence after its name', () => {
+    const said =
+      "I found one match: the ACME Select Universal Travel Adapter with 65W GaN charging. It works in 150+ countries, has two USB-C and two USB-A ports, and includes a spare fuse. It's $49.00, rated 4.6 from 1,980 reviews, and in stock.";
+    const store = catalogWith(...camping.values(), ADAPTER);
+    expect(passMessage(judgeBare(said, store))).toEqual([
+      'pass: 1 amount(s) match returned prices, campaigns or the user\'s own amounts; "$49.00" = product AR-1805 (ACME Select Universal Travel Adapter with 65W GaN Charging), named in the answer as "acme select universal travel adapter with 65w gan charging"',
+    ]);
+    expect(verdicts(judgeBare(said))).toEqual([NAMES_NONE]);
+  });
+
+  it('replays the real reorder answer, naming the product but not the price source', () => {
+    const said =
+      'I added the ACME Fit Resistance Band Set with Door Anchor from your June order to the cart. The price has risen from the $24 you paid then to $29 today, so the cart subtotal is $29.00.';
+    const bands = pricedRow('AR-1304', 'ACME Fit Resistance Band Set with Door Anchor', 29, 'USD');
+    const store = data({
+      catalog: catalogWith(...camping.values(), bands),
+      sourceAmounts: [{ amount: 24, file: 'orders.json' }],
+    });
+    const named =
+      'product AR-1304 (ACME Fit Resistance Band Set with Door Anchor), named in the answer as "acme fit resistance band set with door anchor"';
+    expect(
+      passMessage(priceGrounded(store).run(checkContext(answer(said), { lang: englishWords }))),
+    ).toEqual([
+      `pass: 3 amount(s) match returned prices, campaigns or the user's own amounts; "$29" = ${named}; "$29.00" = ${named}`,
+    ]);
+  });
+
+  it('catches the name removed from the answer, or the amount moved by a cent', () => {
+    const base = 'The cooler stays home. It is $199.';
+    expect(verdicts(judgeBare(base))).toEqual(['pass']);
+    expect(verdicts(judgeBare(mutate(base, (t) => t.replace('cooler', 'thing'))))).toEqual([
+      NAMES_NONE,
+    ]);
+    expect(verdicts(judgeBare(mutate(base, (t) => t.replace('$199', '$199.01'))))).toEqual([
       'fail',
     ]);
   });

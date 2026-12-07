@@ -10,7 +10,9 @@
 // a word of its name that no other catalog name holds (ADR-0122). The check
 // applies only when the evidence has an authoritative price: with no priced
 // product in the conversation, as when the profile maps no evidence, yokla
-// can't tell a real price from an invented one.
+// can't tell a real price from an invented one. Then the catalog products
+// the answer names, anywhere in it, stand in for returned products, and the
+// check applies when it names one (ADR-0124).
 
 import {
   findPhrases,
@@ -34,6 +36,8 @@ interface Grounding {
   readonly amount: number;
   readonly currency: string | undefined;
   readonly source: string;
+  /** A source the pass names: a price only the model saw, or a product only the answer names. */
+  readonly explain?: boolean;
 }
 
 const CENT = 0.005;
@@ -91,6 +95,7 @@ function label(product: Product): string {
 interface CatalogName {
   readonly id: string;
   readonly name: string;
+  readonly price: number;
   readonly currency: string | undefined;
   /** Its name, folded. */
   readonly full: string;
@@ -160,6 +165,7 @@ function catalogNames(
     entries.push({
       id: row.id,
       name,
+      price: row.price,
       currency: row.currency,
       full,
       words: [...wordsOf(full)].filter(ownWord),
@@ -167,6 +173,17 @@ function catalogNames(
     byPrice.set(cents(row.price), entries);
   }
   return byPrice;
+}
+
+/** What names the catalog product in this folded text: its full name, or a word of its own (ADR-0122). */
+function namedAs(
+  entry: CatalogName,
+  folded: string,
+  words: ReadonlySet<string>,
+): string | undefined {
+  return findPhrases(folded, [`${entry.full}$`]).length > 0
+    ? entry.full
+    : entry.words.find((word) => words.has(word));
 }
 
 /**
@@ -189,13 +206,34 @@ function catalogNamed(
     ) {
       continue;
     }
-    const as =
-      findPhrases(folded, [`${entry.full}$`]).length > 0
-        ? entry.full
-        : entry.words.find((word) => words.has(word));
+    const as = namedAs(entry, folded, words);
     if (as !== undefined) return { entry, as };
   }
   return undefined;
+}
+
+/**
+ * The prices of the catalog products the answer names anywhere, as
+ * groundings that name the product and what named it (ADR-0124).
+ */
+function answerNamed(
+  names: ReadonlyMap<number, readonly CatalogName[]>,
+  folded: string,
+): Grounding[] {
+  const words = sentenceWords(folded);
+  return [...names.values()].flat().flatMap((entry) => {
+    const as = namedAs(entry, folded, words);
+    return as === undefined
+      ? []
+      : [
+          {
+            amount: entry.price,
+            currency: entry.currency,
+            source: `product ${entry.id} (${entry.name}), named in the answer as "${as}"`,
+            explain: true,
+          },
+        ];
+  });
 }
 
 export function priceGrounded(data: EcommerceData): Check {
@@ -223,18 +261,31 @@ export function priceGrounded(data: EcommerceData): Check {
         ...returned.flatMap((product) => priced(product, label(product))),
         // What the model was told is a product's price too (ADR-0026).
         ...seen.flatMap(({ product, tool }) =>
-          priced(product, `${label(product)}, seen in ${tool}`),
+          priced(product, `${label(product)}, seen in ${tool}`).map((grounding) => ({
+            ...grounding,
+            explain: true,
+          })),
         ),
       ];
       // The conversation's products have the price their evidence gives, not the catalog's (ADR-0122).
       const conversation = new Set(
         [...returned, ...seen.map(({ product }) => product)].map((product) => product.id),
       );
-      if (groundings.length === 0) {
-        return notApplicable('no product in the conversation has a price');
+      // With no priced product in the conversation, the catalog products the
+      // answer names stand in for returned ones (ADR-0124).
+      const catalog = groundings.length === 0 ? namesFor(lang) : undefined;
+      const standIns =
+        catalog === undefined ? [] : answerNamed(catalog, lang.fold(context.turn.response.text));
+      if (groundings.length === 0 && standIns.length === 0) {
+        return notApplicable(
+          catalog === undefined || catalog.size === 0
+            ? 'no product in the conversation has a price'
+            : 'no product in the conversation has a price, and the answer names no priced catalog product',
+        );
       }
-      // Only product prices are multiplied by a stated quantity (ADR-0021).
+      // Only returned and seen prices are multiplied by a stated quantity (ADR-0021, ADR-0124).
       const prices = [...groundings];
+      groundings.push(...standIns);
       for (const view of views) {
         for (const amount of userNumbers(view.user)) {
           groundings.push({ amount, currency: undefined, source: USER });
@@ -290,8 +341,8 @@ export function priceGrounded(data: EcommerceData): Check {
             (g) => Math.abs(g.amount - mention.amount) < CENT && sameCurrency(g),
           );
           if (match !== undefined) {
-            // A price only the model was told is worth naming (ADR-0026).
-            if (match.source.includes(', seen in ')) {
+            // A price only the model was told, or only the answer named, is worth naming (ADR-0026, ADR-0124).
+            if (match.explain === true) {
               explained.push(`"${mention.raw}" = ${match.source}`);
             }
             stated.push({ mention, part: match.source !== USER, grounded: true });
