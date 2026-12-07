@@ -135,6 +135,7 @@ old one.
 | [0120](0120-the-demo-shop-counts-english-function-words-as-hints.md) | The demo-shop counts English function words as hints | Accepted |
 | [0121](0121-the-demo-shop-reads-more-instructions-as-models-word-them.md) | The demo-shop reads more instructions as models word them | Accepted |
 | [0122](0122-the-price-of-a-catalog-product-a-sentence-names.md) | The price of a catalog product a sentence names | Accepted |
+| [0123](0123-a-catalog-read-from-one-json-document.md) | A catalog read from one JSON document | Proposed |
 
 ## Template
 
