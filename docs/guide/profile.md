@@ -126,7 +126,8 @@ target:
   a stream or a WebSocket becomes. It is `$` by default. A path that selects
   nothing fails.
 - **The schema** is inline, or a JSON or YAML file as `schemaFile`, relative
-  to the profile.
+  to the profile. The file is part of the profile's hash, so a changed file
+  shows as a changed profile (ADR-0125).
 - **yokla checks a subset of JSON Schema 2020-12** itself:
   - `type`, `enum`, `const`, `allOf`, `anyOf`, `oneOf` and `not`;
   - for objects, `properties`, `required`, `additionalProperties`,

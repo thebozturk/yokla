@@ -127,8 +127,11 @@ schemas:
 | `dir` | What the files they name are relative to: schema files, check modules and data files. The model caches are kept under `yokla-data/` there. |
 
 A project's profile hash is its file's SHA-256, or the SHA-256 of the
-profile's JSON when it came as an object. Either function refuses a profile
-with an entry no person approved
+profile's JSON when it came as an object. When the profile's contract is in
+a file of its own, as `schemaFile`, the hash is the SHA-256 of two lines,
+each ending in a newline: that hash, and the contract file's SHA-256
+([ADR-0125](../adr/0125-the-profile-hash-covers-its-contract-file.md)).
+Either function refuses a profile with an entry no person approved
 ([ADR-0047](../adr/0047-the-analyzer-deterministic-first.md)).
 
 A `Project` holds `profile`, `cases`, `config`, `dir`, `profileSha256`,
