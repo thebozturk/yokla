@@ -38,7 +38,14 @@ const Policy = z.discriminatedUnion('source', [
 
 const Catalog = z.strictObject({
   kind: z.literal('file'),
-  path: z.string().min(1).meta({ description: 'JSON Lines file, relative to the profile.' }),
+  path: z.string().min(1).meta({
+    description:
+      'The catalog file, relative to the profile: JSON Lines, one product per line, or with items one JSON document (ADR-0123).',
+  }),
+  items: JsonPath.optional().meta({
+    description:
+      'Where the products are in the file, read as one JSON document, such as $.products[*], or $[*] for a top-level array. Without it, the file is JSON Lines (ADR-0123).',
+  }),
   fields: z.strictObject({
     id: FieldPath,
     type: FieldPath,

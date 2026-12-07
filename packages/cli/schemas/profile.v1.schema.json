@@ -2591,7 +2591,12 @@
             "path": {
               "type": "string",
               "minLength": 1,
-              "description": "JSON Lines file, relative to the profile."
+              "description": "The catalog file, relative to the profile: JSON Lines, one product per line, or with items one JSON document (ADR-0123)."
+            },
+            "items": {
+              "description": "Where the products are in the file, read as one JSON document, such as $.products[*], or $[*] for a top-level array. Without it, the file is JSON Lines (ADR-0123).",
+              "type": "string",
+              "pattern": "^\\$(?:\\.[A-Za-z_][\\w-]*|\\['[^'\\\\]*'\\]|\\[\\d+\\]|\\[\\*\\])*$"
             },
             "fields": {
               "type": "object",

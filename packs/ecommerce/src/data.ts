@@ -63,6 +63,26 @@ function jsonLines(text: string, path: string): unknown[] {
     });
 }
 
+/** A whole file read as one JSON document. */
+function jsonDocument(text: string, path: string): unknown {
+  try {
+    return toJson(JSON.parse(text));
+  } catch {
+    throw new Error(`${path}: not valid JSON`);
+  }
+}
+
+/**
+ * A catalog's rows: its JSON Lines, or, with `items`, what that path selects
+ * in the one JSON document the file holds (ADR-0123).
+ */
+function catalogRows(text: string, path: string, items: string | undefined): unknown[] {
+  if (items === undefined) return jsonLines(text, path);
+  const rows = queryJsonPath(jsonDocument(text, path), items);
+  if (rows.length === 0) throw new Error(`${path}: ${items} selects no item`);
+  return rows;
+}
+
 /** A field mapped once or per language, as its non-empty strings by language (`*` for once). */
 function perLanguage(
   row: unknown,
@@ -109,9 +129,9 @@ export function loadData(profile: Profile, io: PackIo): EcommerceData {
 
   let catalog: Map<string, CatalogRow> | undefined;
   if (config.catalog !== undefined) {
-    const { fields, path } = config.catalog;
+    const { fields, path, items } = config.catalog;
     catalog = new Map();
-    for (const row of jsonLines(io.readText(path), path)) {
+    for (const row of catalogRows(io.readText(path), path, items)) {
       const id = getFieldPath(row, fields.id);
       if (typeof id !== 'string' && typeof id !== 'number') continue;
       const type = getFieldPath(row, fields.type);
@@ -162,16 +182,9 @@ export function loadData(profile: Profile, io: PackIo): EcommerceData {
   for (const source of config.priceSources) {
     if (!('file' in source)) continue;
     const text = io.readText(source.file);
-    let document: unknown;
-    if (/\.(?:jsonl|ndjson)$/iu.test(source.file)) {
-      document = jsonLines(text, source.file);
-    } else {
-      try {
-        document = toJson(JSON.parse(text));
-      } catch {
-        throw new Error(`${source.file}: not valid JSON`);
-      }
-    }
+    const document = /\.(?:jsonl|ndjson)$/iu.test(source.file)
+      ? jsonLines(text, source.file)
+      : jsonDocument(text, source.file);
     for (const path of source.paths) {
       for (const value of queryJsonPath(document, path)) {
         const amount = asNumber(value);
