@@ -105,7 +105,7 @@ old one.
 | [0090](0090-a-calibrated-judge.md) | A calibrated judge (R7) | Accepted; amended by 0099 |
 | [0091](0091-more-judge-dimensions.md) | More judge dimensions (R7b) | Accepted; amended by 0100 |
 | [0092](0092-the-ecosystem-track.md) | The ecosystem track: v0.6 in six items | Accepted |
-| [0093](0093-a-library-api.md) | A library API (E1) | Accepted |
+| [0093](0093-a-library-api.md) | A library API (E1) | Accepted; amended by 0125 |
 | [0094](0094-a-github-action.md) | A GitHub Action and CI recipes (E2) | Accepted |
 | [0095](0095-two-runs-side-by-side.md) | Two runs side by side (E3) | Accepted |
 | [0096](0096-export.md) | Export (E4) | Accepted |
@@ -137,7 +137,7 @@ old one.
 | [0122](0122-the-price-of-a-catalog-product-a-sentence-names.md) | The price of a catalog product a sentence names | Accepted; amended by 0124 |
 | [0123](0123-a-catalog-read-from-one-json-document.md) | A catalog read from one JSON document | Accepted |
 | [0124](0124-catalog-products-an-answer-names-when-the-conversation-prices-none.md) | Catalog products an answer names, when the conversation prices none | Accepted |
-| [0125](0125-the-profile-hash-covers-its-contract-file.md) | The profile's hash covers its contract file | Proposed |
+| [0125](0125-the-profile-hash-covers-its-contract-file.md) | The profile's hash covers its contract file | Accepted |
 
 ## Template
 

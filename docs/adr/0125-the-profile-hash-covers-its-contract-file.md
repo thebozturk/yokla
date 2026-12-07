@@ -1,6 +1,6 @@
 # 0125. The profile's hash covers its contract file
 
-Status: Proposed · Date: 2026-12-07 · Amends 0093
+Status: Accepted · Date: 2026-12-07 · Amends 0093
 
 ## Context
 
