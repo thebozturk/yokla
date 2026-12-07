@@ -512,7 +512,7 @@ The [checks guide](guide/checks.md) gives each check's exact conditions.
 
 | Check | Enabled when | Rule |
 |---|---|---|
-| `price-grounded` | the answer mentions money, and a product returned or seen in the conversation has a price | Every money amount in the answer (parsed by the language pack) equals the price of a product returned in this turn or an earlier one, or seen by the model in a mapped tool result (ADR-0026), a campaign amount the profile declares, an amount in a policy source, an amount from a declared price source (ADR-0020), a returned price times a quantity stated in the same sentence (ADR-0021), a total of the answer's own grounded amounts (ADR-0022), an amount the user wrote, or, with a catalog, the catalog price of a product the same sentence names by its full name or by a word of its name no other catalog name holds (ADR-0122). |
+| `price-grounded` | the answer mentions money, and a product returned or seen in the conversation has a price, or, with none, the answer names a priced catalog product (ADR-0124) | Every money amount in the answer (parsed by the language pack) equals the price of a product returned in this turn or an earlier one, or seen by the model in a mapped tool result (ADR-0026), a campaign amount the profile declares, an amount in a policy source, an amount from a declared price source (ADR-0020), a returned price times a quantity stated in the same sentence (ADR-0021), a total of the answer's own grounded amounts (ADR-0022), an amount the user wrote, or, with a catalog, the catalog price of a product the same sentence names by its full name or by a word of its name no other catalog name holds (ADR-0122). When no product of the conversation has a price, the catalog products the answer names that way, anywhere in it, stand in for returned products, and each one's price grounds an amount anywhere in the answer (ADR-0124). |
 | `stock-claim` | the evidence, the catalog or a mapped tool result gives stock, as a quantity or as availability (ADR-0020) | No availability claim when stock is unknown. Claims must match known stock, of the product named, returned or seen by the model (ADR-0026), in full or by a start of its name no other shares (ADR-0027); with a catalog, also a catalog product the answer only names, in full (ADR-0061). Negated wording is read: "stokta değil" is out of stock, and an English negation just before a claim phrase cancels it (ADR-0061). |
 | `policy-claim` | the profile lists policies | Concrete claims (durations, fees, "free shipping") need a source and must match it. |
 | `filter-honoured-or-disclosed` | the turn carries filters | Returned items satisfy the filters, or the answer discloses the relaxation. |
@@ -1944,7 +1944,9 @@ Checks that understand more of an answer:
   the price of a product an answer names but doesn't return, when the
   model didn't see it in a mapped tool result (ADR-0026) and the sentence
   names it only with an ending, such as a Turkish case ending or an
-  English plural, or only by words other catalog names share (ADR-0122);
+  English plural, or only by words other catalog names share (ADR-0122),
+  or, when a product of the conversation has a price, names it only in
+  another sentence than the amount's, as in "It's $49.00" (ADR-0124);
 - text about one item, read with that item (ADR-0021).
 
 ## 21. Risks
