@@ -275,7 +275,7 @@ ecommerce:
     returns:  { source: faq, path: ./yokla-data/faq.jsonl }
   catalog:
     kind: file                              # later: postgres (read-only), http
-    path: ./yokla-data/catalog.jsonl
+    path: ./yokla-data/catalog.jsonl        # JSON Lines; or one JSON document, with items (ADR-0123)
     fields: { id: id, type: category_path, price: price, currency: currency, stock: stock }
 
 modelProxy:                                 # the app's model calls go through yokla proxy (§12)
