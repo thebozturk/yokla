@@ -4,6 +4,52 @@ Notable changes per version. Versions follow the roadmap in
 [design §20](docs/design.md#20-roadmap); a version ships when its exit criteria
 hold.
 
+## 0.6.7 — 2026-12-07
+
+What the price check on the open-source target still missed. An answer
+that priced a product it named, but that no tool result returned, failed
+on a right amount, such as a cooler's "$199" in a list. A turn whose
+conversation priced no product wasn't judged at all, so an invented price
+went through. With a catalog that has names, `price-grounded` now reads
+the catalog price of a product the answer names (ADR-0122, ADR-0124), and
+the catalog may be one JSON document (ADR-0123).
+
+### Added
+
+- **A catalog read from one JSON document (ADR-0123).**
+  `ecommerce.catalog.items` is a JSONPath, such as `$.products[*]`, or
+  `$[*]` for a top-level array. With it, the catalog file is one JSON
+  document, and each value the path selects is a product, which `fields`
+  reads as it reads a JSON Lines row. Without it, the file is JSON Lines,
+  as before, whatever its name. A path that selects nothing, or a document
+  that isn't valid JSON, is an error that names the file. `profile.v1`
+  gains `items`, additively.
+
+### Changed
+
+- **`price-grounded` grounds the catalog price of a product a sentence
+  names (ADR-0122).** An amount nothing else grounds is also the catalog
+  price of a product the same sentence names, by its full name or by a
+  word of its name that no other catalog name holds, such as "cooler" for
+  "ACME Journey 45L Hard Cooler". The word has four letters or more, only
+  letters, and isn't one of the language pack's common words or number
+  words. It counts as a whole word, or before an apostrophe ("Cooler's"),
+  not with another ending. A product of the conversation keeps the price
+  its evidence gives, and a catalog price isn't multiplied by a quantity.
+  The pass names the product and the word. The rule only grounds an
+  amount the check would otherwise fail.
+- **`price-grounded` applies when the conversation prices no product and
+  the answer names a priced catalog product (ADR-0124).** Such a turn
+  wasn't judged. Now the catalog products the answer names, the same way
+  but anywhere in it, stand in for returned products: each one's price
+  grounds an amount anywhere in the answer, as in "I found the ACME
+  Select Universal Travel Adapter. […] It's $49.00", and an invented
+  amount fails. When the answer names none, the check still doesn't
+  apply, and the reason says the answer names no priced catalog product.
+  A turn the check skipped before can now fail.
+
+Without a catalog that has names, the check behaves as in 0.6.6.
+
 ## 0.6.6 — 2026-12-07
 
 Two fixes, each to a promise an accepted ADR makes. The `empty-content`
