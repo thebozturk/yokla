@@ -5,20 +5,30 @@
 // more of the answer's own grounded amounts (ADR-0022), or an amount the user
 // wrote. Products from earlier turns of the conversation count, because an
 // answer may refer back to them, and so do the products the model saw in the
-// results of a mapped tool (ADR-0026). The check applies only when the
-// evidence has an authoritative price: with no priced product in the
-// conversation, as when the profile maps no evidence, yokla can't tell a real
-// price from an invented one.
+// results of a mapped tool (ADR-0026). With a catalog, an amount is also the
+// catalog price of a product the same sentence names, by its full name or by
+// a word of its name that no other catalog name holds (ADR-0122). The check
+// applies only when the evidence has an authoritative price: with no priced
+// product in the conversation, as when the profile maps no evidence, yokla
+// can't tell a real price from an invented one.
 
 import {
+  findPhrases,
   findQuantities,
   type Check,
   type CheckFinding,
   type LanguagePack,
   type MoneyMention,
 } from '@yokla/core';
-import type { EcommerceData, Product } from '../data.ts';
-import { notApplicable, productsOf, seenProductsOf, segments, userNumbers } from './common.ts';
+import { nameIn, type EcommerceData, type Product } from '../data.ts';
+import {
+  bare,
+  notApplicable,
+  productsOf,
+  seenProductsOf,
+  segments,
+  userNumbers,
+} from './common.ts';
 
 interface Grounding {
   readonly amount: number;
@@ -77,7 +87,124 @@ function label(product: Product): string {
   return `product ${product.id ?? product.name ?? '?'}`;
 }
 
+/** A priced catalog product, and what names it in a sentence (ADR-0122). */
+interface CatalogName {
+  readonly id: string;
+  readonly name: string;
+  readonly currency: string | undefined;
+  /** Its name, folded. */
+  readonly full: string;
+  /** The words of its name that no other catalog name holds, and that may name it alone. */
+  readonly words: readonly string[];
+}
+
+/** A word that may name a catalog product alone: letters only, four or more (ADR-0122). */
+const OWN_WORD = /^\p{L}{4,}$/u;
+
+/** An amount in whole cents, the key of the catalog's prices. */
+const cents = (amount: number) => Math.round(amount * 100);
+
+/** The words of a folded name, without the punctuation around them. */
+function wordsOf(folded: string): Set<string> {
+  return new Set(
+    folded
+      .split(/\s+/u)
+      .map(bare)
+      .filter((word) => word !== ''),
+  );
+}
+
+/**
+ * The words of a folded sentence: the punctuation around each dropped, and
+ * everything from an apostrophe on, as in "cooler's" (ADR-0122).
+ */
+function sentenceWords(folded: string): Set<string> {
+  return new Set(
+    folded
+      .split(/\s+/u)
+      .map((word) => bare(word).split(/['\u2019]/u)[0] ?? '')
+      .filter((word) => word !== ''),
+  );
+}
+
+/**
+ * The catalog's priced products with a name in the language, by price in
+ * cents (ADR-0122). A word names its product alone when no other distinct
+ * name holds it, it is letters only and at least four of them, and it is
+ * none of the language's common words or number words.
+ */
+function catalogNames(
+  data: EcommerceData,
+  lang: LanguagePack,
+): ReadonlyMap<number, readonly CatalogName[]> | undefined {
+  if (data.catalog === undefined) return undefined;
+  const rows = [...data.catalog.values()].flatMap((row) => {
+    const name = nameIn(row, lang.language);
+    return name === undefined ? [] : [{ row, name, full: lang.fold(name).trim() }];
+  });
+  // How many distinct names hold each word: rows that share a name count once.
+  const holders = new Map<string, number>();
+  for (const full of new Set(rows.map((entry) => entry.full))) {
+    for (const word of wordsOf(full)) holders.set(word, (holders.get(word) ?? 0) + 1);
+  }
+  const common = new Set(lang.commonWords);
+  const ownWord = (word: string) =>
+    holders.get(word) === 1 &&
+    OWN_WORD.test(word) &&
+    !common.has(word) &&
+    !Object.hasOwn(lang.numberWords, word);
+  const byPrice = new Map<number, CatalogName[]>();
+  for (const { row, name, full } of rows) {
+    if (row.price === undefined) continue;
+    const entries = byPrice.get(cents(row.price)) ?? [];
+    entries.push({
+      id: row.id,
+      name,
+      currency: row.currency,
+      full,
+      words: [...wordsOf(full)].filter(ownWord),
+    });
+    byPrice.set(cents(row.price), entries);
+  }
+  return byPrice;
+}
+
+/**
+ * The catalog product at the amount's price that the sentence names, and the
+ * text that names it; never a product of the conversation (ADR-0122).
+ */
+function catalogNamed(
+  names: ReadonlyMap<number, readonly CatalogName[]>,
+  mention: MoneyMention,
+  folded: string,
+  conversation: ReadonlySet<string | undefined>,
+): { entry: CatalogName; as: string } | undefined {
+  const words = sentenceWords(folded);
+  for (const entry of names.get(cents(mention.amount)) ?? []) {
+    if (conversation.has(entry.id)) continue;
+    if (
+      entry.currency !== undefined &&
+      mention.currency !== undefined &&
+      entry.currency !== mention.currency
+    ) {
+      continue;
+    }
+    const as =
+      findPhrases(folded, [`${entry.full}$`]).length > 0
+        ? entry.full
+        : entry.words.find((word) => words.has(word));
+    if (as !== undefined) return { entry, as };
+  }
+  return undefined;
+}
+
 export function priceGrounded(data: EcommerceData): Check {
+  // Read once per language, on the first amount that needs them (ADR-0122).
+  const indexes = new Map<string, ReadonlyMap<number, readonly CatalogName[]> | undefined>();
+  const namesFor = (lang: LanguagePack) => {
+    if (!indexes.has(lang.language)) indexes.set(lang.language, catalogNames(data, lang));
+    return indexes.get(lang.language);
+  };
   return {
     id: 'price-grounded',
     description:
@@ -90,17 +217,19 @@ export function priceGrounded(data: EcommerceData): Check {
       if (mentions.length === 0) return notApplicable('the answer mentions no money');
 
       const views = [...context.history, context.turn];
+      const returned = views.flatMap((view) => productsOf(view, data) ?? []);
+      const seen = views.flatMap((view) => seenProductsOf(view, data));
       const groundings: Grounding[] = [
-        ...views.flatMap((view) =>
-          (productsOf(view, data) ?? []).flatMap((product) => priced(product, label(product))),
-        ),
+        ...returned.flatMap((product) => priced(product, label(product))),
         // What the model was told is a product's price too (ADR-0026).
-        ...views.flatMap((view) =>
-          seenProductsOf(view, data).flatMap(({ product, tool }) =>
-            priced(product, `${label(product)}, seen in ${tool}`),
-          ),
+        ...seen.flatMap(({ product, tool }) =>
+          priced(product, `${label(product)}, seen in ${tool}`),
         ),
       ];
+      // The conversation's products have the price their evidence gives, not the catalog's (ADR-0122).
+      const conversation = new Set(
+        [...returned, ...seen.map(({ product }) => product)].map((product) => product.id),
+      );
       if (groundings.length === 0) {
         return notApplicable('no product in the conversation has a price');
       }
@@ -177,6 +306,20 @@ export function priceGrounded(data: EcommerceData): Check {
             const { g, q } = multiple;
             explained.push(
               `"${mention.raw}" = ${String(q.value)} × ${money(lang, g.amount, g.currency)} (${g.source})`,
+            );
+            stated.push({ mention, part: true, grounded: true });
+            continue;
+          }
+          // The catalog price of a product the same sentence names (ADR-0122).
+          const names = namesFor(lang);
+          const named =
+            names === undefined
+              ? undefined
+              : catalogNamed(names, mention, lang.fold(segment), conversation);
+          if (named !== undefined) {
+            const { entry, as } = named;
+            explained.push(
+              `"${mention.raw}" = product ${entry.id} (${entry.name}), named as "${as}"`,
             );
             stated.push({ mention, part: true, grounded: true });
             continue;
