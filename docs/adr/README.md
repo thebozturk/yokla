@@ -136,6 +136,7 @@ old one.
 | [0121](0121-the-demo-shop-reads-more-instructions-as-models-word-them.md) | The demo-shop reads more instructions as models word them | Accepted |
 | [0122](0122-the-price-of-a-catalog-product-a-sentence-names.md) | The price of a catalog product a sentence names | Accepted |
 | [0123](0123-a-catalog-read-from-one-json-document.md) | A catalog read from one JSON document | Accepted |
+| [0124](0124-catalog-products-an-answer-names-when-the-conversation-prices-none.md) | Catalog products an answer names, when the conversation prices none | Proposed |
 
 ## Template
 
